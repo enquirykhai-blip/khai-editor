@@ -1,0 +1,110 @@
+diff --git a/SKILL.md b/SKILL.md
+index ae98809..ade6293 100644
+--- a/SKILL.md
++++ b/SKILL.md
+@@ -61,8 +61,13 @@ its drive-letter colon and filter metacharacters separately from shell quoting.
+ ```bash
+ "$PY" "$SK/scripts/transcribe.py" <clip> "$W"
+ ```
+-Splits at every pause and transcribes each piece alone, so retakes stay separate. Read `$W/transcript.md` in
+-full. Then write the **clean transcript**: the final take of each sentence only, with
++Splits at every pause and transcribes each piece alone, so retakes stay separate. The default language is
++English, and Whisper **translates** anything else into English. If the speaker uses another language or mixes
++languages (check the first frame's context, the user's profile, or a transcript that reads oddly translated),
++rerun with `--lang auto` (per-chunk detection, best for mixed speech) or the language code (`--lang ms`). To
++make it stick, save `"lang"` (and optionally a filler-style `"prompt"` in that language) to
++`~/.config/claude-shorts/settings.json`. Parallel whisper runs are sized to RAM; on a status-10 failure pass
++`--workers 1`. Read `$W/transcript.md` in full. Then write the **clean transcript**: the final take of each sentence only, with
+ - spelling fixed, especially names. Check `$SK/assets/glossary.txt` and `~/.config/claude-shorts/glossary.txt`
+   (Whisper hears "chatGBD", "Grogbot", "cloud code").
+ - grammar, capitals and punctuation fixed ("four things which makes it" -> "four things that make it").
+diff --git a/scripts/transcribe.py b/scripts/transcribe.py
+index 5878708..3421a46 100644
+--- a/scripts/transcribe.py
++++ b/scripts/transcribe.py
+@@ -1,7 +1,11 @@
+ #!/usr/bin/env python3
+ """Verbatim chunk-per-pause transcription of ONE clip with whisper.cpp (fillers and retakes kept).
+ 
+-Usage: transcribe.py <clip> <workdir> [--model PATH]
++Usage: transcribe.py <clip> <workdir> [--model PATH] [--lang en|auto|ms|...] [--prompt TEXT] [--workers N]
++
++--lang / --prompt default to "lang" / "prompt" in ~/.config/claude-shorts/settings.json, else en. Whisper TRANSLATES other languages into English under en, so use --lang auto for
++mixed-language clips (detected per chunk) or the speaker's code (ms, id, es, ...) for one language.
++--workers defaults to RAM / 6 GB (1-3); each whisper-cli holds the 3 GB model.
+ 
+ Splits the clip's audio at every pause >= 0.30 s, transcribes each chunk alone (so repeated phrases,
+ i.e. retakes, are never merged), and writes:
+@@ -19,6 +23,9 @@ MODELS = [os.path.expanduser(p) for p in (
+ )]
+ MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3.bin"
+ PROMPT = "Umm, so, uh, let me think, like, hmm... Okay, uh, here's what I'm, like, you know, thinking."
++# Filler-heavy prompts keep "um"s and retakes verbatim; an English one would bias other languages toward English.
++PROMPTS = {"en": PROMPT, "ms": "Okay, so, uh, yang ni, lepas tu, guys, kita ada, okay."}
++USER_SETTINGS = os.path.expanduser("~/.config/claude-shorts/settings.json")  # optional "lang" / "prompt" defaults
+ GAP, TH, PAD = 0.30, 0.03, 0.15
+ 
+ 
+@@ -61,8 +68,8 @@ def split(r, th, mingap):
+ 
+ 
+ def workers():
+-    # Each whisper-cli loads the ~3.5 GB model; three at once gets OOM-killed on 8 GB Linux/Windows PCs.
+-    if sys.platform == "darwin": return 3
++    # Each whisper-cli loads the ~3.5 GB model; three at once fails on 8 GB machines, Macs included
++    # (unified memory: whisper-cli exits with status 10 when Metal can't allocate).
+     try:
+         if os.name == "nt":
+             import ctypes
+@@ -75,9 +82,17 @@ def workers():
+     return max(1, min(3, int(ram / 2**30 // 6)))
+ 
+ 
+-def transcribe(model, wav, offset):
+-    subprocess.run([find_tool("whisper-cli"), "-m", model, "-f", wav, "-np", "-l", "en", "--prompt", PROMPT,
+-                    "-ml", "1", "-sow", "-oj", "-of", wav[:-4]], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
++def arg(name, default):
++    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
++
++
++def transcribe(model, wav, offset, lang, prompt):
++    cmd = [find_tool("whisper-cli"), "-m", model, "-f", wav, "-np", "-l", lang]
++    if prompt: cmd += ["--prompt", prompt]
++    p = subprocess.run(cmd + ["-ml", "1", "-sow", "-oj", "-of", wav[:-4]], capture_output=True, text=True, encoding="utf-8", errors="replace")
++    if p.returncode:
++        raise SystemExit(f"whisper-cli failed (status {p.returncode}) on {wav}:\n{p.stderr[-1500:]}\n"
++                         "Status 10 on a Mac usually means out of memory: retry with --workers 1.")
+     try: segs = json.load(open(wav[:-4] + ".json", encoding="utf-8"))["transcription"]
+     except Exception: return "", []
+     words = []
+@@ -101,11 +116,15 @@ def main():
+         s2 = max(0, s - PAD); e2 = min(dur, e + PAD); p = os.path.join(cdir, f"{i:03d}.wav")
+         o = wave.open(p, "wb"); o.setnchannels(1); o.setsampwidth(2); o.setframerate(sr)
+         o.writeframes(raw[int(s2 * sr) * 2:int(e2 * sr) * 2]); o.close(); jobs.append((p, s2))
+-    with ThreadPoolExecutor(workers()) as ex:
+-        outs = list(ex.map(lambda j: transcribe(model, *j), jobs))
++    try: us = json.load(open(USER_SETTINGS, encoding="utf-8"))
++    except Exception: us = {}
++    lang = arg("--lang", us.get("lang", "en"))
++    prompt = arg("--prompt", us.get("prompt") if "prompt" in us else PROMPTS.get(lang, ""))
++    with ThreadPoolExecutor(int(arg("--workers", 0)) or workers()) as ex:
++        outs = list(ex.map(lambda j: transcribe(model, *j, lang, prompt), jobs))
+     chunks = []
+     for (s, e), (text, words) in zip(segs, outs):
+-        flag = "prompt-echo?" if text and text.lower().strip(" .") in PROMPT.lower() else None
++        flag = "prompt-echo?" if text and prompt and text.lower().strip(" .") in prompt.lower() else None
+         if not text: flag = "no words (breath/noise?)"
+         chunks.append({"start": round(s, 2), "end": round(e, 2), "text": text, "words": words, **({"flag": flag} if flag else {})})
+     json.dump({"duration": round(dur, 3), "chunks": chunks}, open(os.path.join(work, "transcript.json"), "w", encoding="utf-8"), indent=1)
+diff --git a/scripts/words_on_cut.py b/scripts/words_on_cut.py
+index bcbf4dd..d217b80 100644
+--- a/scripts/words_on_cut.py
++++ b/scripts/words_on_cut.py
+@@ -22,6 +22,7 @@ for ch in json.load(open(os.path.join(work, "transcript.json"), encoding="utf-8"
+         for a, b, r in segs:
+             if a <= m < b:
+                 words.append([round(max(a, w["start"]) - a + r, 3), round(min(b, w["end"]) - a + r, 3), w["w"]]); break
++words.sort(key=lambda x: x[0])  # segments may be out of source order (a hook moved to the front)
+ json.dump(words, open(os.path.join(work, "words_cut.json"), "w", encoding="utf-8"))
+ if bad: print(f"dropped {len(bad)} word(s) with impossible timing: {', '.join(bad)}")
+ print(f"{len(words)} words -> {os.path.join(work, 'words_cut.json')}")
