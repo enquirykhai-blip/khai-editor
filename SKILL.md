@@ -185,7 +185,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `cta` | **off by default, only if the user asks**: closing question, hotel card, dark button | `t0,t1,question?,icon,name,sub?,name_t,button?,button_t` |
 
 `icon` is an emoji (`"tick"` for a green tick in a pill). Style rules from the reference video: bold sans
-word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*"); small grey spaced label above;
+word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*"); small grey spaced label above, with no orange dot before it or before card titles (the user: "dot di atas tu semua buang");
 **a card only where it holds something together** (the user: "bukan semua perlu pakai card, letak yang mana
 sesuai sahaja"). Text-only moments (`hook`, `headline`, `strike`) are card-free: white words with a dark
 outline + soft shadow (`glow()`), readable on any footage. Grouped things (`tiles`, `checklist`, `bars`, `cta`)

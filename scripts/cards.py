@@ -132,7 +132,7 @@ def pill(label, icon=None, dark=False, size=34, h=78):
     return shadowed(im, 20, 0.18, 8)
 
 
-def label(s, dot=True, size=26, track=5, color=GREY):
+def label(s, dot=False, size=26, track=5, color=GREY):
     if GLASS and color == GREY: color = (62, 62, 66)  # light grey vanishes on frosted glass
     t = text(s.upper(), inter(size, "SemiBold"), color, track=track)
     if not dot: return t
