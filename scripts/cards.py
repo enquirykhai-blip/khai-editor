@@ -227,6 +227,7 @@ class Engine:
     def s_hook(self, s):
         # starts 0.35 s before the video so frame 0 (the feed cover) already shows the card and its first words
         bare = s.get("style", "bare") == "bare"  # card-free is the default; "style": "dark" for the dark card
+        s = {k: v for k, v in s.items() if k != "label"}  # no small label above the hook (the user didn't want it)
         if bare:  # no card to hold it, so the words carry it: ~25% bigger than a headline
             s = {**s, "lines": [[{"size": 100 if p.get("style", "sans") == "sans" else 108, **p} for p in line] for line in s["lines"]]}
         self._headline({"t0": -0.35, **s}, dark=not bare, bare=bare)
