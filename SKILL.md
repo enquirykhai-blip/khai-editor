@@ -177,7 +177,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 
 | type | use | keys |
 |---|---|---|
-| `hook` | first, **only if the user said yes**: scroll-stopping line from frame 0, no card (see below) | `t1,label?,lines,pill?,style?` (`"bold"` = TikTok capitals + `tag`, see below) |
+| `hook` | first, **only if the user said yes**: scroll-stopping line from frame 0, no card, no label (see below) | `t1,lines,pill?,style?` (`"bold"` = TikTok capitals + `tag`, see below) |
 | `headline` | big statements ("muat je.", "luas.", "selesa."), no card | `t0,t1,label?,lines:[[{text,style:sans/serif/serif-grey,size?,icon?,t}]],pill?{text,icon,t},hide_captions?,style?` (`"card"` = on a white card) |
 | `strike` | "not X, Y": `X?` struck through (orange line), `Y.` below, no card | `t1,from{text,t,strike_t},to{text,icon?,t}` |
 | `pill` | short section markers ("📍 Kepala katil", "🚿 Bilik air") | `text,icon?,t0,t1,dark?` |
@@ -187,7 +187,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `cta` | **off by default, only if the user asks**: closing question, hotel card, dark button | `t0,t1,question?,icon,name,sub?,name_t,button?,button_t` |
 
 `icon` is an emoji (`"tick"` for a green tick in a pill). Style rules from the reference video: bold sans
-word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*"); small grey spaced label above;
+word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*"); small grey spaced label above, with no orange dot before it or before card titles (the user: "dot di atas tu semua buang");
 **a card only where it holds something together** (the user: "bukan semua perlu pakai card, letak yang mana
 sesuai sahaja"). Text-only moments (`hook`, `headline`, `strike`) are card-free: white words with a dark
 outline + soft shadow (`glow()`), readable on any footage. Grouped things (`tiles`, `checklist`, `bars`, `cta`)
@@ -210,7 +210,8 @@ tak dulu sebelum proceed"). Use the line they picked or wrote. It's a `hook` sce
 same layout as `headline` but **with no card** by default (the user picked card-free over a dark card): white
 words (one orange) ~25% bigger than a headline, each with a tight dark outline plus a soft wide shadow (`glow()`
 in cards.py), so they read on bright walls and busy signs without a box. On screen from frame 0 so the first
-frame (also the feed cover) already says why to keep watching. Keys: `t1,label?,lines,pill?,style?` (`t0`
+frame (also the feed cover) already says why to keep watching. **No small label above the hook** (the user:
+no "ACCESS CARD" over the hook; `cards.py` drops `label` on hooks). Keys: `t1,lines,pill?,style?` (`t0`
 defaults to -0.35 so the text is fully in at frame 0;
 words without `t` show at once, or give each line a `t` 0.2-0.5 s apart for a quick build). Write it from what
 the video actually says, as a question or a bold claim, max ~6 words in two lines:
@@ -220,11 +221,12 @@ under it, and don't follow it with a headline that repeats the same words: start
 It gets a whoosh like any card; every other card stays white. Check the hook still on its frames: orange on
 a red sign is the weakest case. `"style": "dark"` puts it on a near-black card instead (only if the user asks).
 ```json
-{"type": "hook", "t1": 4.3, "label": "Damai Avenue Hotel",
+{"type": "hook", "t1": 4.3,
  "lines": [[{"text": "Hotel", "style": "sans"}, {"text": "RM80", "style": "sans", "color": "orange", "t": 0.25}],
            [{"text": "dekat bandar Kuantan?", "style": "serif", "t": 0.6}]]}
 ```
-**Bold hook** (`"style": "bold"`, when the user picks "Bold"): the TikTok look. A small near-black `tag` pill with
+**Bold hook** (`"style": "bold"`, when the user picks "Bold"): the TikTok look, the one hook that keeps something
+above its words (the user asked for this look from a reference). A small near-black `tag` pill with
 a yellow rim and yellow capitals names the topic ("MAKEOVER LANGSIR", "ROOM TOUR RM80"), then stacked Inter
 Black capitals, white with a thin dark stroke and soft shadow, every word popping in on its `t`. Text is
 uppercased for you. Build it as a small lead-in line (`size` ~72) then one or two huge payoff lines (~130-160),
