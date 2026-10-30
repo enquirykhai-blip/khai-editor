@@ -28,7 +28,7 @@ from what the clip says, plus "Tak perlu hook"). In the same AskUserQuestion cal
 retakes, dead pauses) + strongest line first + zoom as in step 2,
 "Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). And a third question, the
 **hook style** ("Gaya hook?": "Clean" = the card-free white/orange hook below, "Bold" = TikTok-style capitals
-with a yellow-rimmed tag and one yellow word, `"style": "bold"`); it only applies if they want a hook. Wait for
+with a yellow tag and one yellow word, `"style": "bold"`); it only applies if they want a hook. Wait for
 all answers, then work end to end.
 
 **Project folders** (`$P` = `~/Desktop/AI Video Editor`; the user set these up):
@@ -226,9 +226,10 @@ a red sign is the weakest case. `"style": "dark"` puts it on a near-black card i
            [{"text": "dekat bandar Kuantan?", "style": "serif", "t": 0.6}]]}
 ```
 **Bold hook** (`"style": "bold"`, when the user picks "Bold"): the TikTok look, the one hook that keeps something
-above its words (the user asked for this look from a reference). A small near-black `tag` pill with
-a yellow rim and yellow capitals names the topic ("MAKEOVER LANGSIR", "ROOM TOUR RM80"), then stacked Inter
-Black capitals, white with a thin dark stroke and soft shadow, every word popping in on its `t`. Text is
+above its words (the user asked for this look from a reference). A small solid yellow `tag` pill with
+dark capitals names the topic ("MAKEOVER LANGSIR", "ROOM TOUR RM80"), then stacked Inter Black capitals, white
+with a hairline dark stroke and one soft drop shadow, every word popping in on its `t`. Keep it light: the user
+rejected a thick black outline + dark halo and a black tag ("terlalu bold, nampak tak cantik"). Text is
 uppercased for you. Build it as a small lead-in line (`size` ~72) then one or two huge payoff lines (~130-160),
 the key word `"color": "yellow"`; a line wider than the frame shrinks to fit, so keep each big line to one or
 two words. No serif, no orange. Keys: `t1,tag?,tag_t?,lines:[[{text,size?,color?,t?}]],y?,hide_captions?`.

@@ -149,8 +149,9 @@ def tile(icon, name, w=140, h=146):
 
 
 def caps(s, size, color=(255, 255, 255)):
-    """Bold-hook word: Inter Black capitals with a thin dark stroke (glow() adds the soft shadow)."""
-    f = inter(size, "Black"); sw = max(2, size // 28); s = s.upper()
+    """Bold-hook word: Inter Black capitals with a hairline dark stroke (soft_shadow() adds a light drop shadow).
+    The user found the old thick stroke + glow() halo too heavy ("terlalu bold, tak cantik")."""
+    f = inter(size, "Black"); sw = max(1, size // 70); s = s.upper()
     l, t, r, b = f.getbbox(s, stroke_width=sw)
     im = Image.new("RGBA", (r - l + 12, b - t + 12), (0, 0, 0, 0))
     ImageDraw.Draw(im).text((6 - l, 6 - t), s, font=f, fill=color, stroke_width=sw, stroke_fill=(22, 20, 18))
@@ -158,13 +159,23 @@ def caps(s, size, color=(255, 255, 255)):
     return im
 
 
-def tag(s, size=30, h=68):
-    """Bold-hook tag above the hook: near-black pill with a yellow rim and yellow spaced capitals."""
-    t = text(s.upper(), inter(size, "Black"), YELLOW, track=3)
-    w = t.width + 64; im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(im).rounded_rectangle((1, 1, w - 2, h - 2), h // 2, fill=(30, 26, 20, 235), outline=YELLOW + (255,), width=4)
-    im.alpha_composite(t, (32, (h - t.height) // 2))
-    return shadowed(im, 18, 0.3, 6)
+def tag(s, size=28, h=62):
+    """Bold-hook tag above the hook: solid yellow pill with dark spaced capitals (lighter than the old black pill)."""
+    t = text(s.upper(), inter(size, "Black"), (30, 26, 20), track=3)
+    w = t.width + 60; im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, w - 1, h - 1), h // 2, fill=YELLOW + (255,))
+    im.alpha_composite(t, (30, (h - t.height) // 2))
+    return shadowed(im, 18, 0.18, 6)
+
+
+def soft_shadow(im, pad=40, dy=8, blur=20, op=0.4):
+    """Bold-hook shadow: one soft drop shadow, no dark halo (glow() looked too heavy on the big capitals)."""
+    out = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad), (0, 0, 0, 0))
+    a = Image.new("L", out.size, 0); a.paste(im.getchannel("A"), (pad, pad + dy))
+    sh = Image.new("RGBA", out.size, (0, 0, 0, 0)); sh.putalpha(a.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * op)))
+    out.alpha_composite(sh); out.alpha_composite(im, (pad, pad))
+    out.info["pad"] = pad; out.info["base"] = im.info.get("base", 0) + pad
+    return out
 
 
 def part_sprite(p, dark=False):
@@ -268,7 +279,7 @@ class Engine:
                 gap = 0.28 * min(sizes); total = sum(im.width for im in sp) + gap * (len(sp) - 1)
             base = max(im.info["base"] for im in sp); x = 540 - total / 2
             for p, im in zip(line, sp):
-                g = glow(im); P = g.info["pad"]
+                g = soft_shadow(im); P = g.info["pad"]
                 self.put(g, max(p.get("t", s["t0"]), s["t0"] + 0.08), t1, y + base - im.info["base"] + P, x=x - P, kind="pop")
                 x += im.width + gap
             y += max(im.height for im in sp) - 12 + 0.07 * max(sizes)
