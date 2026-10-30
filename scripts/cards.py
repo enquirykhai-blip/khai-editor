@@ -12,7 +12,8 @@ SERIF = os.path.expanduser("~/.config/claude-shorts/fonts/InstrumentSerif-Italic
 SERIF_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-Italic.ttf"
 EMOJI = "/System/Library/Fonts/Apple Color Emoji.ttc"
 INK, GREY, ORANGE, GREEN, BLUE = (29, 29, 31), (138, 138, 142), (240, 128, 74), (52, 199, 89), (64, 156, 255)
-COLORS = {"orange": ORANGE, "blue": BLUE, "green": GREEN, "grey": GREY, "ink": INK}
+YELLOW = (246, 196, 62)
+COLORS = {"orange": ORANGE, "blue": BLUE, "green": GREEN, "grey": GREY, "ink": INK, "yellow": YELLOW}
 CARD = (250, 249, 247)
 GLASS = False  # scenes.json "cards": "glass" -> frosted see-through cards; overlay.py blurs the footage under them
 _fc = {}
@@ -147,6 +148,25 @@ def tile(icon, name, w=140, h=146):
     return shadowed(im, 18, 0.14, 6)
 
 
+def caps(s, size, color=(255, 255, 255)):
+    """Bold-hook word: Inter Black capitals with a thin dark stroke (glow() adds the soft shadow)."""
+    f = inter(size, "Black"); sw = max(2, size // 28); s = s.upper()
+    l, t, r, b = f.getbbox(s, stroke_width=sw)
+    im = Image.new("RGBA", (r - l + 12, b - t + 12), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((6 - l, 6 - t), s, font=f, fill=color, stroke_width=sw, stroke_fill=(22, 20, 18))
+    im.info["base"] = 6 - t
+    return im
+
+
+def tag(s, size=30, h=68):
+    """Bold-hook tag above the hook: near-black pill with a yellow rim and yellow spaced capitals."""
+    t = text(s.upper(), inter(size, "Black"), YELLOW, track=3)
+    w = t.width + 64; im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(im).rounded_rectangle((1, 1, w - 2, h - 2), h // 2, fill=(30, 26, 20, 235), outline=YELLOW + (255,), width=4)
+    im.alpha_composite(t, (32, (h - t.height) // 2))
+    return shadowed(im, 18, 0.3, 6)
+
+
 def part_sprite(p, dark=False):
     """A headline word: style sans (Inter Black) | serif (Instrument Serif Italic), optional colour and icon.
     dark=True (hook card): "ink" words turn white and grey words light grey."""
@@ -225,11 +245,34 @@ class Engine:
 
     # opening hook: a dark card with the scroll-stopping line, on screen from the first frame
     def s_hook(self, s):
+        if s.get("style") == "bold": return self._bold_hook({"t0": -0.35, **s})
         # starts 0.35 s before the video so frame 0 (the feed cover) already shows the card and its first words
         bare = s.get("style", "bare") == "bare"  # card-free is the default; "style": "dark" for the dark card
         if bare:  # no card to hold it, so the words carry it: ~25% bigger than a headline
             s = {**s, "lines": [[{"size": 100 if p.get("style", "sans") == "sans" else 108, **p} for p in line] for line in s["lines"]]}
         self._headline({"t0": -0.35, **s}, dark=not bare, bare=bare)
+
+    # TikTok-style hook: yellow-rimmed tag, then stacked capitals, each line its own size, one word yellow
+    def _bold_hook(self, s):
+        y, t1 = s.get("y", 230), s["t1"]
+        if s.get("tag"):
+            tg = tag(s["tag"]); self.put(tg, s.get("tag_t", s["t0"]) + 0.08, t1, y, kind="pop"); y += tg.height - 2 * tg.info["pad"] + 18
+        for line in s["lines"]:
+            sizes = [p.get("size", 84) for p in line]
+            sp = [caps(p["text"], z, COLORS.get(p.get("color"), (255, 255, 255))) for p, z in zip(line, sizes)]
+            gap = 0.28 * min(sizes); total = sum(im.width for im in sp) + gap * (len(sp) - 1)
+            if total > 960:  # too wide for the frame: shrink the whole line to fit
+                sizes = [int(z * 960 / total) for z in sizes]
+                sp = [caps(p["text"], z, COLORS.get(p.get("color"), (255, 255, 255))) for p, z in zip(line, sizes)]
+                gap = 0.28 * min(sizes); total = sum(im.width for im in sp) + gap * (len(sp) - 1)
+            base = max(im.info["base"] for im in sp); x = 540 - total / 2
+            for p, im in zip(line, sp):
+                g = glow(im); P = g.info["pad"]
+                self.put(g, max(p.get("t", s["t0"]), s["t0"] + 0.08), t1, y + base - im.info["base"] + P, x=x - P, kind="pop")
+                x += im.width + gap
+            y += max(im.height for im in sp) - 12 + 0.07 * max(sizes)
+        if s.get("hide_captions") is not None and s["hide_captions"] is not False:
+            self.hide.append((s["hide_captions"], t1))
 
     # "katil queen?" struck through -> "katil king. 👑"
     def s_strike(self, s):

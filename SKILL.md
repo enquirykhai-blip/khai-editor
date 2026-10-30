@@ -26,8 +26,10 @@ whether this video gets a hook (AskUserQuestion, after the transcript so you can
 from what the clip says, plus "Tak perlu hook"). In the same AskUserQuestion call, ask a second question:
 **cut or not** ("Nak saya cut sendiri atau biar je?": "Cut sendiri" = word-level cuts (fillers, false starts,
 retakes, dead pauses) + strongest line first + zoom as in step 2,
-"Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). Wait for both answers, then
-work end to end.
+"Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). And a third question, the
+**hook style** ("Gaya hook?": "Clean" = the card-free white/orange hook below, "Bold" = TikTok-style capitals
+with a yellow-rimmed tag and one yellow word, `"style": "bold"`); it only applies if they want a hook. Wait for
+all answers, then work end to end.
 
 **Project folders** (`$P` = `~/Desktop/AI Video Editor`; the user set these up):
 - `$P/raw/`: the user drops raw footage here. **Edit only clips from this folder.** When the user says "edit"
@@ -175,7 +177,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 
 | type | use | keys |
 |---|---|---|
-| `hook` | first, **only if the user said yes**: scroll-stopping line from frame 0, no card (see below) | `t1,label?,lines,pill?,style?` |
+| `hook` | first, **only if the user said yes**: scroll-stopping line from frame 0, no card (see below) | `t1,label?,lines,pill?,style?` (`"bold"` = TikTok capitals + `tag`, see below) |
 | `headline` | big statements ("muat je.", "luas.", "selesa."), no card | `t0,t1,label?,lines:[[{text,style:sans/serif/serif-grey,size?,icon?,t}]],pill?{text,icon,t},hide_captions?,style?` (`"card"` = on a white card) |
 | `strike` | "not X, Y": `X?` struck through (orange line), `Y.` below, no card | `t1,from{text,t,strike_t},to{text,icon?,t}` |
 | `pill` | short section markers ("📍 Kepala katil", "🚿 Bilik air") | `text,icon?,t0,t1,dark?` |
@@ -222,6 +224,19 @@ a red sign is the weakest case. `"style": "dark"` puts it on a near-black card i
  "lines": [[{"text": "Hotel", "style": "sans"}, {"text": "RM80", "style": "sans", "color": "orange", "t": 0.25}],
            [{"text": "dekat bandar Kuantan?", "style": "serif", "t": 0.6}]]}
 ```
+**Bold hook** (`"style": "bold"`, when the user picks "Bold"): the TikTok look. A small near-black `tag` pill with
+a yellow rim and yellow capitals names the topic ("MAKEOVER LANGSIR", "ROOM TOUR RM80"), then stacked Inter
+Black capitals, white with a thin dark stroke and soft shadow, every word popping in on its `t`. Text is
+uppercased for you. Build it as a small lead-in line (`size` ~72) then one or two huge payoff lines (~130-160),
+the key word `"color": "yellow"`; a line wider than the frame shrinks to fit, so keep each big line to one or
+two words. No serif, no orange. Keys: `t1,tag?,tag_t?,lines:[[{text,size?,color?,t?}]],y?,hide_captions?`.
+```json
+{"type": "hook", "style": "bold", "t1": 4.0, "tag": "Makeover langsir",
+ "lines": [[{"text": "Nanti kita akan", "size": 72}],
+           [{"text": "Tukar", "size": 150, "t": 0.3}],
+           [{"text": "Langsir", "size": 150, "color": "yellow", "t": 0.6}]]}
+```
+It fills y ~230-680, so captions stay at chest height under it; check the still that the speaker's face is clear.
 ```bash
 FPS=<fps> "$PY" -I "$BT/scripts/overlay.py" "$W" cardqa 3.4,5.7,12.4,...   # one time inside each scene
 ```
