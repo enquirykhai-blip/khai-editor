@@ -282,7 +282,7 @@ class Engine:
                 g = soft_shadow(im); P = g.info["pad"]
                 self.put(g, max(p.get("t", s["t0"]), s["t0"] + 0.08), t1, y + base - im.info["base"] + P, x=x - P, kind="pop")
                 x += im.width + gap
-            y += max(im.height for im in sp) - 12 + 0.07 * max(sizes)
+            y += max(im.height for im in sp) + 0.1 * max(sizes)  # a little air between lines so they never touch
         if s.get("hide_captions") is not None and s["hide_captions"] is not False:
             self.hide.append((s["hide_captions"], t1))
 
