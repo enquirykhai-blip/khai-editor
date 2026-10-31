@@ -141,7 +141,9 @@ captions and cards, so the white cards stay white:
 Clean, bright, neutral: white balance measured per clip from the white walls/marble, skin lifted (never darker: the
 user rejected an S-curve that made their skin look dark), +5% saturation, faint warmth, whites kept white, no
 crush, no clip, no teal-orange or matte LUT looks (the user approved this look on The Booster clip). Look at
-`grade_prev.jpg` first: faces must be at least as bright as before. Skip the grade only for a clip that already
+`grade_prev.jpg` first: faces must be at least as bright as before. A face in shade (outdoors in hard sun, backlit: the user said
+"muka saya nampak gelap") needs more: run both commands with `BOOST=0.06` in front, which lifts skin and shadows and
+leaves the sky and whites alone. Skip the grade only for a clip that already
 comes graded (an edited voiceover export) or when the user asks.
 
 ## 3. Captions — `chunks.json`

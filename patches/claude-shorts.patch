@@ -18,6 +18,19 @@ index ae98809..ade6293 100644
  - spelling fixed, especially names. Check `$SK/assets/glossary.txt` and `~/.config/claude-shorts/glossary.txt`
    (Whisper hears "chatGBD", "Grogbot", "cloud code").
  - grammar, capitals and punctuation fixed ("four things which makes it" -> "four things that make it").
+diff --git a/scripts/render_cut.py b/scripts/render_cut.py
+index 4bc8c4f..cfa71c4 100644
+--- a/scripts/render_cut.py
++++ b/scripts/render_cut.py
+@@ -10,7 +10,7 @@ import json, os, subprocess, sys
+ clip, work = sys.argv[1], sys.argv[2]
+ segs = json.load(open(os.path.join(work, "segments.json"), encoding="utf-8"))
+ fr = subprocess.run([find_tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=r_frame_rate",
+-                     "-of", "csv=p=0", clip], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
++                     "-of", "csv=p=0", clip], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip().split(",")[0]  # iPhone rotation side data adds a trailing ","
+ num, den = (float(x) for x in (fr.split("/") + ["1"])[:2])
+ parts = []
+ for i, s in enumerate(segs):
 diff --git a/scripts/transcribe.py b/scripts/transcribe.py
 index 5878708..3421a46 100644
 --- a/scripts/transcribe.py
