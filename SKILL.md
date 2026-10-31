@@ -214,8 +214,9 @@ words (one orange) ~25% bigger than a headline, each with a tight dark outline p
 in cards.py), so they read on bright walls and busy signs without a box. On screen from frame 0 so the first
 frame (also the feed cover) already says why to keep watching. **No small label above the hook** (the user:
 no "ACCESS CARD" over the hook; `cards.py` drops `label` on hooks). Keys: `t1,lines,pill?,style?` (`t0`
-defaults to -0.35 so the text is fully in at frame 0;
-words without `t` show at once, or give each line a `t` 0.2-0.5 s apart for a quick build). Write it from what
+defaults to -0.35 so the text is fully in at frame 0).
+**The whole title shows at once, from frame 0** (the user: "terus tunjuk semua", so a viewer reads the title
+straight away): never give hook words a `t`, no word-by-word build. Write it from what
 the video actually says, as a question or a bold claim, max ~6 words in two lines:
 "Hotel **RM80** / *dekat bandar Kuantan?*", "Bilik **family** / *ada tingkap.*", "**3 jenis** bilik / *pilih
 sendiri.*". Hold it through the first spoken sentence (usually 2.5-4.5 s, end on a word end), let captions run
@@ -224,13 +225,13 @@ It gets a whoosh like any card; every other card stays white. Check the hook sti
 a red sign is the weakest case. `"style": "dark"` puts it on a near-black card instead (only if the user asks).
 ```json
 {"type": "hook", "t1": 4.3,
- "lines": [[{"text": "Hotel", "style": "sans"}, {"text": "RM80", "style": "sans", "color": "orange", "t": 0.25}],
-           [{"text": "dekat bandar Kuantan?", "style": "serif", "t": 0.6}]]}
+ "lines": [[{"text": "Hotel", "style": "sans"}, {"text": "RM80", "style": "sans", "color": "orange"}],
+           [{"text": "dekat bandar Kuantan?", "style": "serif"}]]}
 ```
 **Bold hook** (`"style": "bold"`, when the user picks "Bold"): the TikTok look, the one hook that keeps something
 above its words (the user asked for this look from a reference). A small solid yellow `tag` pill with
 dark capitals names the topic ("MAKEOVER LANGSIR", "ROOM TOUR RM80"), then stacked Inter Black capitals, white
-with a hairline dark stroke and one soft drop shadow, every word popping in on its `t`. Keep it light: the user
+with a hairline dark stroke and one soft drop shadow, all of it on screen from frame 0 like the clean hook. Keep it light: the user
 rejected a thick black outline + dark halo and a black tag ("terlalu bold, nampak tak cantik"). Text is
 uppercased for you. Build it as a small lead-in line (`size` ~72) then one or two huge payoff lines (~130-160),
 the key word `"color": "yellow"`; a line wider than the frame shrinks to fit, so keep each big line to one or
@@ -238,8 +239,8 @@ two words. No serif, no orange. Keys: `t1,tag?,tag_t?,lines:[[{text,size?,color?
 ```json
 {"type": "hook", "style": "bold", "t1": 4.0, "tag": "Makeover langsir",
  "lines": [[{"text": "Nanti kita akan", "size": 72}],
-           [{"text": "Tukar", "size": 150, "t": 0.3}],
-           [{"text": "Langsir", "size": 150, "color": "yellow", "t": 0.6}]]}
+           [{"text": "Tukar", "size": 150}],
+           [{"text": "Langsir", "size": 150, "color": "yellow"}]]}
 ```
 It fills y ~230-680, so captions stay at chest height under it; check the still that the speaker's face is clear.
 ```bash
