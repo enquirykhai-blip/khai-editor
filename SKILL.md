@@ -146,6 +146,22 @@ crush, no clip, no teal-orange or matte LUT looks (the user approved this look o
 leaves the sky and whites alone. Skip the grade only for a clip that already
 comes graded (an edited voiceover export) or when the user asks.
 
+**Voice enhance (default, every video)**: right after the grade, with CrispVoice (installed at
+`~/.cache/crispvoice`, runs locally; the user approved it on IMG_2065). Run it in the background, it takes about
+8 x the clip's length on this 8 GB Mac (27 s took 3m39s):
+```bash
+ffmpeg -v error -y -i "$W/cut.mov" -vn -ac 1 -ar 48000 -c:a pcm_s16le "$W/voice_in.wav"
+~/.cache/crispvoice/enhance "$W/voice_in.wav" "$W/voice_out.wav" --device cpu
+mv "$W/cut.mov" "$W/cut_rawvoice.mov"
+ffmpeg -v error -y -i "$W/cut_rawvoice.mov" -i "$W/voice_out.wav" -map 0:v -map 1:a -c:v copy -c:a pcm_s16le -ar 48000 -shortest "$W/cut.mov"
+```
+Always pass `--device cpu`: its GPU mode runs out of memory on 8 GB, then crashes on the CPU fallback (`device
+string: auto`). Never raise the memory limit, that can freeze the Mac. The duration must not change (compare both
+wavs), or captions drift. `compose.py` brings the -19 LUFS output back to -14. Skip it on already-edited voiceover
+clips with a music bed (it strips music) and when the user asks. If `~/.cache/crispvoice` is missing, say so and
+carry on with the original voice. The model is not trained on Malay and you cannot hear it: tell the user to listen
+for changed words, names especially. Revisions that do not change the cut keep this `cut.mov`, no need to re-run.
+
 ## 3. Captions — `chunks.json`
 
 Write `$W/chunks.json` by hand from `words_cut.json` (a list of `[start, end, word]`; index = position in it). See `$BT/examples/chunks.json`.

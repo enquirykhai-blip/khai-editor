@@ -19,6 +19,13 @@ changes this skill relies on (`--lang auto` transcription, words sorted for a ho
 cd ~/.claude/skills/claude-shorts && git apply ~/.claude/skills/khai-editor/patches/claude-shorts.patch
 ```
 
+Voice enhancement uses [CrispVoice](https://github.com/Francium-Tech/CrispVoice) (about 3.6 GB, needs `uv`):
+
+```bash
+git clone https://github.com/Francium-Tech/CrispVoice.git ~/.cache/crispvoice
+sh ~/.cache/crispvoice/setup.sh
+```
+
 Removing burned-in captions (`scripts/dewm.py`) needs its own small venv; see SKILL.md step 1.
 
 ## Use
