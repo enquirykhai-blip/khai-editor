@@ -152,13 +152,17 @@ comes graded (an edited voiceover export) or when the user asks.
 ```bash
 ffmpeg -v error -y -i "$W/cut.mov" -vn -ac 1 -ar 48000 -c:a pcm_s16le "$W/voice_in.wav"
 ~/.cache/crispvoice/enhance "$W/voice_in.wav" "$W/voice_out.wav" --device cpu
-ffmpeg -v error -y -i "$W/voice_out.wav" -af "equalizer=f=140:t=o:w=1.4:g=5" -c:a pcm_s24le "$W/voice_final.wav"
+ffmpeg -v error -y -i "$W/voice_out.wav" \
+  -af "equalizer=f=140:t=o:w=1.4:g=5,equalizer=f=320:t=o:w=1.2:g=-2.5,equalizer=f=4000:t=o:w=1.5:g=3.5,highshelf=f=10000:g=2.5,deesser=i=0.4" \
+  -c:a pcm_s24le "$W/voice_final.wav"
 mv "$W/cut.mov" "$W/cut_rawvoice.mov"
 ffmpeg -v error -y -i "$W/cut_rawvoice.mov" -i "$W/voice_final.wav" -map 0:v -map 1:a -c:v copy -c:a pcm_s16le -ar 48000 -shortest "$W/cut.mov"
 ```
 The `equalizer` adds the extra bass the user asked for on IMG_2020 ("naikkan bass sikit lagi"), about +2 dB at 80-200 Hz
 relative to the whole voice, on top of CrispVoice. Asked for more, go to `g=6-7`; past that the voice gets boomy
-and less clear on phone speakers. `bass=g=3` is too weak (+0.7 dB). Always pass `--device cpu`: its GPU mode runs out of memory on 8 GB, then crashes on the CPU fallback (`device
+and less clear on phone speakers. `bass=g=3` is too weak (+0.7 dB). The rest of that chain is the crispy EQ the user picked over the plain version on
+IMG_2065 ("crispy, jadi default"): less mud at 320 Hz, +3.5 dB clarity at 4 kHz, air above 10 kHz, a de-esser so the
+"s" stays soft. If it sounds sharp or metallic, drop the 4 kHz gain and raise `deesser` first. Always pass `--device cpu`: its GPU mode runs out of memory on 8 GB, then crashes on the CPU fallback (`device
 string: auto`). Never raise the memory limit, that can freeze the Mac. The duration must not change (compare both
 wavs), or captions drift. `compose.py` brings the -19 LUFS output back to -14. Skip it on already-edited voiceover
 clips with a music bed (it strips music) and when the user asks. If `~/.cache/crispvoice` is missing, say so and
