@@ -121,6 +121,9 @@ Walk-and-talk clips almost never pause, so `plan_cut.py` cannot find silences. C
   repeated closing to one clean CTA.
 - **Every dead pause goes**: any gap between kept words longer than ~0.3 s (word end -> next word start) is cut
   by splitting the range there, so the speech runs tight. Keep a natural breath only between two ideas.
+- **Never cut the speaker's own asides or personality lines** ("Panas lah dekat luar, kita explain dekat dalam
+  lah"): only fillers, false starts, retakes and dead pauses go. The user asked why that line was cut and had it
+  put back. If a real line seems off-topic, keep it and mention it; cut it only when the user says so.
 - Start every range on a word that reads well as a sentence start.
 
 **The first 3 seconds are the strongest hook in the footage.** Before planning the rest, read the whole
