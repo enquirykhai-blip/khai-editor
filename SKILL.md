@@ -83,7 +83,7 @@ CV=~/.cache/bilik-tour/cvenv/bin/python
 `transcript.json` is `{duration, chunks:[{words:[{w,start,end}]}]}`; print every word with its time. Malay room tours are heavy on fillers ("okay", "so",
 "lepas tu", "guys") and repeat lines; whisper mishears room words, e.g. kati -> katil, pelak -> plug,
 car -> charge, bagian -> bahagian, aposati -> puas hati, cloud -> Claude, seblank -> blank,
-back kuning -> beg kuning. Flag any word whose meaning you guessed (e.g. "tapi" that should be "tanpa") to the user.
+back kuning -> beg kuning, di bayu -> di bio (the bio, not "di bawah"). Flag any word whose meaning you guessed (e.g. "tapi" that should be "tanpa") to the user.
 
 ## 2. Cut (word level)
 
