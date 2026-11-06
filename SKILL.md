@@ -38,6 +38,12 @@ all answers, then work end to end.
 - `$P/reference/`: reference videos. Use one only when the user asks to follow a reference ("ikut reference");
   take the file they name, else the newest one there. Match its caption style, cards, pacing and cuts from crops
   at 2x, and say what you copied from it. Never edit anything in `reference/`.
+- `$P/asset/`: pictures the user keeps for videos (logo, map, room or product shots). Put one on screen with a
+  `photo` scene (step 4) **only when it shows what the speaker is saying right then** and the footage doesn't
+  already show it: the logo when the hotel is named, a map when the location is explained, the room when it is
+  described off-camera. Not every video needs one; never add a picture just to decorate. Look at each file first
+  (open it as an image) so you know what it shows. Never edit, move or delete anything in `asset/`; say which
+  picture you used and where.
 - `$P/exports/`: every finished video goes here (`<clip name> - final.mp4`, revisions `- final v2 (...)`), plus
   thumbnails/titles when asked. Nothing else: work files stay in `$W`.
 
@@ -216,6 +222,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `tiles` | facilities popping one by one, then all ticked | `title,t0,t1,tick_t?,items:[{icon,name,t}]` (2-5 items) |
 | `bars` | two-option comparisons (air sejuk/panas) | `title,t0,t1,rows:[{icon,name,fill_t,color,note?,note_t?}]` |
 | `checklist` | recap card ("Bilik standard king") | `title,t0,t1,rows:[{icon,name,t,ok?}]`; `ok:false` = grey dash, keep honest minuses |
+| `photo` | a picture from `asset/` while it is being talked about: rounded, thin white rim, soft shadow, springs in; optional pill under it | `file` (name in `asset/`, or a full path), `t0,t1,w?` (default 600, max height 640)`,y?` (default 240)`,caption?,icon?,caption_t?,rim?` (false = no white rim) |
 | `cta` | **off by default, only if the user asks**: closing question, hotel card, dark button | `t0,t1,question?,icon,name,sub?,name_t,button?,button_t` |
 
 `icon` is an emoji (`"tick"` for a green tick in a pill). Style rules from the reference video: bold sans

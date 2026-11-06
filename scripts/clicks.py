@@ -33,6 +33,9 @@ for s in json.load(open(os.path.join(work, "scenes.json")))["scenes"]:
         ev.append((s["t0"], "whoosh")); ev += [(r["fill_t"], "pop") for r in s["rows"]]
     elif k == "checklist":
         ev.append((s["t0"], "whoosh")); ev += [(r["t"], "pop") for r in s["rows"]]
+    elif k == "photo":
+        ev.append((s["t0"], "whoosh"))
+        if s.get("caption"): ev.append((s.get("caption_t", s["t0"] + 0.3), "pop"))
     elif k == "cta":
         ev.append((s["t0"], "whoosh"))
         if s.get("button_t") is not None: ev.append((s["button_t"], "ding"))
