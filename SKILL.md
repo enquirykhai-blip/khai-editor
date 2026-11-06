@@ -218,7 +218,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `hook` | first, **only if the user said yes**: scroll-stopping line from frame 0, no card, no label (see below) | `t1,lines,pill?,style?` (`"bold"` = TikTok capitals + `tag`, see below) |
 | `headline` | big statements ("muat je.", "luas.", "selesa."), no card | `t0,t1,label?,lines:[[{text,style:sans/serif/serif-grey,size?,icon?,t}]],pill?{text,icon,t},hide_captions?,style?` (`"card"` = on a white card) |
 | `strike` | "not X, Y": `X?` struck through (orange line), `Y.` below, no card | `t1,from{text,t,strike_t},to{text,icon?,t}` |
-| `pill` | short section markers ("📍 Kepala katil", "🚿 Bilik air") | `text,icon?,t0,t1,dark?` |
+| `pill` | short section markers ("📍 Kepala katil", "🚿 Bilik air"); also small facts on a `photo` (two side by side at `y` ~805, `cx` 395 / 690: "🪟 Ada tingkap" + "🚫 Takde tingkap" on IMG_2211, the user asked for them) | `text,icon?,t0,t1,dark?,cx?,y?` |
 | `tiles` | facilities popping one by one, then all ticked | `title,t0,t1,tick_t?,items:[{icon,name,t}]` (2-5 items) |
 | `bars` | two-option comparisons (air sejuk/panas) | `title,t0,t1,rows:[{icon,name,fill_t,color,note?,note_t?}]` |
 | `checklist` | recap card ("Bilik standard king") | `title,t0,t1,rows:[{icon,name,t,ok?}]`; `ok:false` = grey dash, keep honest minuses |

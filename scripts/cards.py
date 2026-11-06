@@ -298,7 +298,7 @@ class Engine:
         if s.get("hide_captions", True): self.hide.append((a["t"] - 0.05, t1))
 
     def s_pill(self, s):
-        self.put(pill(s["text"], s.get("icon"), dark=s.get("dark", False), size=30, h=68), s["t0"], s["t1"], s.get("y", 300), kind="pop")
+        self.put(pill(s["text"], s.get("icon"), dark=s.get("dark", False), size=30, h=68), s["t0"], s["t1"], s.get("y", 300), cx=s.get("cx", 540), kind="pop")
 
     # titled card whose icon tiles pop on their words, then all get ticks
     def s_tiles(self, s):
