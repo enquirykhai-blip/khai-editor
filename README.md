@@ -19,7 +19,7 @@ changes this skill relies on (`--lang auto` transcription, words sorted for a ho
 cd ~/.claude/skills/claude-shorts && git apply ~/.claude/skills/khai-editor/patches/claude-shorts.patch
 ```
 
-Voice enhancement uses [CrispVoice](https://github.com/Francium-Tech/CrispVoice) (about 3.6 GB, needs `uv`):
+Optional AI voice enhancement (off by default, only on request) uses [CrispVoice](https://github.com/Francium-Tech/CrispVoice) (about 3.6 GB, needs `uv`):
 
 ```bash
 git clone https://github.com/Francium-Tech/CrispVoice.git ~/.cache/crispvoice

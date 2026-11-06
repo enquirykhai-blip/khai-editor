@@ -153,28 +153,28 @@ crush, no clip, no teal-orange or matte LUT looks (the user approved this look o
 leaves the sky and whites alone. Skip the grade only for a clip that already
 comes graded (an edited voiceover export) or when the user asks.
 
-**Voice enhance (default, every video)**: right after the grade, with CrispVoice (installed at
-`~/.cache/crispvoice`, runs locally; the user approved it on IMG_2065). Run it in the background, it takes about
-8 x the clip's length on this 8 GB Mac (27 s took 3m39s):
+**Voice EQ (default, every video)**: right after the grade, a light EQ on the speaker's **own** voice. No AI
+re-synthesis by default: the user heard CrispVoice on IMG_2209 and said "weh peliknya suara aku" (it rebuilds
+the voice with a model that never learned Malay), then "ya, matikan". Takes seconds:
 ```bash
 ffmpeg -v error -y -i "$W/cut.mov" -vn -ac 1 -ar 48000 -c:a pcm_s16le "$W/voice_in.wav"
-~/.cache/crispvoice/enhance "$W/voice_in.wav" "$W/voice_out.wav" --device cpu
-ffmpeg -v error -y -i "$W/voice_out.wav" \
-  -af "equalizer=f=140:t=o:w=1.4:g=5,equalizer=f=320:t=o:w=1.2:g=-2.5,equalizer=f=4000:t=o:w=1.5:g=3.5,highshelf=f=10000:g=2.5,deesser=i=0.4" \
+ffmpeg -v error -y -i "$W/voice_in.wav" \
+  -af "highpass=f=70,equalizer=f=140:t=o:w=1.4:g=2.5,equalizer=f=320:t=o:w=1.2:g=-1.5,equalizer=f=4000:t=o:w=1.5:g=2,deesser=i=0.3" \
   -c:a pcm_s24le "$W/voice_final.wav"
 mv "$W/cut.mov" "$W/cut_rawvoice.mov"
 ffmpeg -v error -y -i "$W/cut_rawvoice.mov" -i "$W/voice_final.wav" -map 0:v -map 1:a -c:v copy -c:a pcm_s16le -ar 48000 -shortest "$W/cut.mov"
 ```
-The `equalizer` adds the extra bass the user asked for on IMG_2020 ("naikkan bass sikit lagi"), about +2 dB at 80-200 Hz
-relative to the whole voice, on top of CrispVoice. Asked for more, go to `g=6-7`; past that the voice gets boomy
-and less clear on phone speakers. `bass=g=3` is too weak (+0.7 dB). The rest of that chain is the crispy EQ the user picked over the plain version on
-IMG_2065 ("crispy, jadi default"): less mud at 320 Hz, +3.5 dB clarity at 4 kHz, air above 10 kHz, a de-esser so the
-"s" stays soft. If it sounds sharp or metallic, drop the 4 kHz gain and raise `deesser` first. Always pass `--device cpu`: its GPU mode runs out of memory on 8 GB, then crashes on the CPU fallback (`device
-string: auto`). Never raise the memory limit, that can freeze the Mac. The duration must not change (compare both
-wavs), or captions drift. `compose.py` brings the -19 LUFS output back to -14. Skip it on already-edited voiceover
-clips with a music bed (it strips music) and when the user asks. If `~/.cache/crispvoice` is missing, say so and
-carry on with the original voice. The model is not trained on Malay and you cannot hear it: tell the user to listen
-for changed words, names especially. Revisions that do not change the cut keep this `cut.mov`, no need to re-run.
+Rumble cut, a little warmth at 140 Hz, a little less mud at 320 Hz, a little clarity at 4 kHz, a soft de-esser:
+it only rebalances the real voice, so it still sounds like them. Keep the gains this small; the stronger chain
+(bass +5, 4 kHz +3.5, highshelf +2.5) was tuned on CrispVoice output. Skip it on already-edited voiceover clips
+with a music bed. `compose.py` sets loudness to -14 LUFS.
+
+**CrispVoice: only when the user asks for it** (installed at `~/.cache/crispvoice`), e.g. very noisy audio. Run it
+on `voice_in.wav` before the EQ, in the background (about 8 x the clip's length on this 8 GB Mac):
+`~/.cache/crispvoice/enhance "$W/voice_in.wav" "$W/voice_out.wav" --device cpu`, then EQ `voice_out.wav` instead.
+Always `--device cpu` (GPU mode runs out of memory on 8 GB, then crashes on the fallback with `device string:
+auto`; never raise the memory limit, it can freeze the Mac). Check the duration is unchanged, and warn the user it
+can make their voice sound unlike them.
 
 ## 3. Captions — `chunks.json`
 
