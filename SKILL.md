@@ -199,6 +199,15 @@ regular words Medium, keywords Bold, emphasis italic, the whole line cuts in at 
 tight shadow so the thin face reads on white walls and marble. Use `"style": "karaoke"` (big Inter Bold, dim ->
 white, keywords orange) only if the user asks for it. If the user sends a reference clip for captions, match
 its font weight, size, position and animation from crops at 2x, and save it as an option here.
+**Face safe zone (default, every video)**: a caption must never sit on the speaker's face (the user: "subtitle
+buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). After writing `chunks.json`:
+```bash
+"$PY" -I "$BT/scripts/facesafe.py" "$W"     # ~1.5 min for 30 s; writes per-line "ys" into chunks.json
+```
+It finds the face in each line's start, middle and end frame with macOS Vision (`faces.swift`, compiled once to
+`~/.cache/khai-editor/faces`) and moves only the lines that would cross the face to just under the chin; lines
+with no face or already clear keep the default y. A chin too low (caption past y 1560, TikTok's own text) puts the
+line above the head. Re-run it whenever the cut or the chunks change.
 ```bash
 FPS=<fps> "$PY" -I "$BT/scripts/overlay.py" "$W" qa      # -> qa_captions.jpg
 ```

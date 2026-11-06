@@ -8,7 +8,8 @@ Usage: overlay.py <work> qa                 -> qa_captions.jpg (caption band, 12
        overlay.py <work> full <frames>      -> captions.mov
 Needs words_cut.json, chunks.json, cut.mov; scenes.json optional.
 chunks.json: {"chunks": [[idx, ...], ...], "fix": {"idx": "display"}, "skip": [idx], "key": [idx], "ital": [idx],
-              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300)}
+              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300),
+              "ys": {"line index": centre} per-line override written by facesafe.py}
 """
 import json, os, shutil, subprocess, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -33,6 +34,7 @@ ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
 SIZE = 66 if KARAOKE else 54
 CY = cfg.get("y", 1300 if KARAOKE else 1200)
+YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
 hide = [tuple(r) for r in cfg.get("hide", [])]
 sp = os.path.join(work, "scenes.json")
 eng = cards.load(sp) if os.path.exists(sp) else None
@@ -46,7 +48,7 @@ def font(size, bold=False, it=False):
     return ImageFont.truetype(AV, size, index={(0, 0): 5, (0, 1): 6, (1, 0): 0, (1, 1): 1}[(int(bold), int(it))])
 
 
-def build(ids):
+def build(ids, cy=CY):
     shown = [i for i in ids if i not in skip]
     txt = [fix.get(i, words[i][2]) for i in shown]
     size = SIZE
@@ -56,7 +58,7 @@ def build(ids):
         if tw <= MAXW or size <= 48: break
         size -= 2
     asc, desc = f.getmetrics(); lh = asc + desc
-    x = (W - tw) / 2; y = CY - lh / 2
+    x = (W - tw) / 2; y = cy - lh / 2
     parts = []
     for i, t, w, g in zip(shown, txt, ws, fs):
         m = Image.new("L", (int(w) + 16, lh + 8), 0)  # +16: italic overhang
@@ -74,7 +76,7 @@ def build(ids):
     return {"parts": parts, "shadow": shadow, "sy": int(y) - 60, "t0": words[ids[0]][0], "end": words[ids[-1]][1]}
 
 
-chunks = [build(c) for c in cfg["chunks"]]
+chunks = [build(c, YS.get(k, CY)) for k, c in enumerate(cfg["chunks"])]
 for k, c in enumerate(chunks):
     nxt = chunks[k + 1]["t0"] if k + 1 < len(chunks) else c["end"] + 0.6
     c["t1"] = min(nxt - 0.05, c["end"] + 0.6)  # never overlaps the next line's fade-in
