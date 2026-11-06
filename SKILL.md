@@ -82,6 +82,13 @@ CV=~/.cache/bilik-tour/cvenv/bin/python
    new subtitles' `y` over that box (`chunks.json` `"y"`; the zoom moves the box down ~30-60 px), so they cover
    what trace is left.
 
+**Variable frame rate** (iPhone clips that mix 60 and 30 fps): `nb_frames / duration` far from `r_frame_rate` (IMG_2209:
+1143 frames in 27.7 s at a stated 29.97) makes `render_cut.py` cut by the wrong frame numbers ("frame count
+mismatch", 711 of 742). Make a constant-rate copy first and use it as `<clip>` everywhere:
+```bash
+ffmpeg -i <clip> -map 0:v:0 -map 0:a:0 -vf "fps=<fps>,format=yuv420p" -c:v libx264 -crf 12 -preset fast -c:a pcm_s16le "$W/src.mov"
+```
+
 `transcript.json` is `{duration, chunks:[{words:[{w,start,end}]}]}`; print every word with its time. Malay room tours are heavy on fillers ("okay", "so",
 "lepas tu", "guys") and repeat lines; whisper mishears room words, e.g. kati -> katil, pelak -> plug,
 car -> charge, bagian -> bahagian, aposati -> puas hati, cloud -> Claude, seblank -> blank,
