@@ -219,6 +219,18 @@ Look at it: no two lines at once, every line readable on bright walls and white 
 Write `$W/scenes.json` (vocabulary below; full real example in `$BT/examples/scenes.json`). Times are the
 `words_cut.json` start of the word that triggers each element, so things appear exactly as they are said.
 Leave gaps with no card between scenes (about one in four lines), and only show what the speaker actually says.
+**Minimum motion (the user: "banyak motion graphic yang dulu ada sekarang dah tak banyak")**: about one element
+every 3-4 s, ~17-22 sound cues in 40-50 s (scale for shorter clips: a 30 s video wants ~12-15), and a mix of types,
+never pills or photos alone. Read every line for its shape and give it the matching element:
+- a list of things said one after another ("TV, aircon, meja solek") -> `tiles`, each popping on its word;
+- a contrast ("bukan X, Y", "tapi", "tak ada ... tapi ada ...") -> `strike`;
+- a short strong statement or adjective ("luas.", "selesa.", "murah.", a number or price) -> `headline`;
+- a recap of what was covered, or the closing summary -> `checklist` (honest minuses with `ok: false`);
+- two options compared (sejuk/panas, with/without) -> `bars` or two side-by-side pills;
+- a section change ("bilik air", "kepala katil") -> `pill`.
+Pictures from `asset/` come on top of this, never instead of it. The earlier "bukan semua perlu pakai card" means no
+white **card** where it adds nothing (use card-free headline/strike instead), not fewer animations. Count the cues
+`clicks.py` prints: under the range means lines were missed, go back and fill them.
 **No CTA card** (the user: "buang cta card"). The video ends on the speaker's own closing line ("cek beg
 kuning", "book sekarang") with captions only, or a plain `headline`/`pill` if it needs one, never the `cta`
 question + name card + button. Use `cta` only when the user asks for it in that video.
