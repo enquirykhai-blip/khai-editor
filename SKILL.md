@@ -350,6 +350,36 @@ Write 5 titles under 60 characters from what they said (recommend the strike-sty
 `$OUT/tajuk & caption - <clip name>.txt`. Thumbnail text sits on a white card too: pick a frame where the card
 area is bright ceiling, not a dark wall panel, and a struck `strike` word on a grey ceiling reads faint.
 
+## Reference styles (learned, not built yet)
+
+**"Split graphic" (Claude SEO reel; file: `reference/split graphic style (Claude SEO).mp4`, studied 2026-11-11 when
+the user said "belajar style video ni").** Measured on the 720x1280 original, scaled to 1080x1920:
+- **Layout:** the top ~70% is a near-black ground (#020002) with a faint dot grid (grey #343134 dots every ~36 px);
+  the speaker sits in a **rounded panel at the bottom** (top edge at y ~1405, 34 px side inset, ~24 px corners,
+  cropped to head and shoulders). About every 10-15 s it cuts to the speaker **full screen** for one line ("But
+  here's the insane part", "every single time"), with the caption small over the chest.
+- **Title, top, held from frame 0:** two fonts on two lines, line 1 small white bold sans + one coral serif-italic
+  word ("Claude Just *Changed*"), line 2 big white bold sans with a **coral underline** ("SEO Forever"), centred at
+  y ~250-380. Same two-font rule as our hook, plus the underline.
+- **Captions:** white bold sans (SF Pro / Inter SemiBold), ~68 px, 2-3 words per line, no colour, no shadow
+  (black ground), centred on the seam just above the speaker panel (y ~1290). Each line cuts in whole.
+- **Graphics fill y ~420-1180 and change on every phrase (~1-1.5 s):** flat white UI mock-ups with soft shadows on
+  black, drawn for the point being said: a chat input typing "/seo", a site map whose pages pop in and connect with
+  coral lines, a Google results list that re-ranks (green = ours, red "Competitor" tags), a "Pricing" page that
+  gets fixed, three tool cards (SEO / Keyword Finder / Page Writer, "SKILL.md") hanging off the brand icon by
+  coral lines, a price card "$15,000 / *A Month*" (serif italic sub-line). One brand accent only: coral
+  (~#D97757, the Claude sunburst); everything else white, grey, black.
+- **Motion:** pieces fly in from the side or pop from small with a little blur, lines draw, lists re-order; the
+  frame is never still. The previous graphic shrinks or slides away as the next arrives (no fade to black).
+- **Ending:** a coral pill "Comment SEO" over a white chat input (the CTA keyword), no outro card.
+
+**When to use it:** seated talk-to-camera explainers (a product, a tip, a system), not walk-through room tours,
+where the room is the picture. **To make it** this pipeline needs a split layout (black ground + speaker panel,
+`compose.py` places the cut in the panel) and a set of UI mock-up scenes (input bar, list, browser window, tree,
+price card). The closest ready-made option is the `split-screen` style in `khai-editor-2` (visuals on top, speaker
+below, but a serif headline + one window, uppercase captions). Neither is built here yet: tell the user that, and
+offer to build it, before promising this look.
+
 ## 7. Revisions
 
 The user often asks for a change after seeing the video (other caption style, smaller cards, other sounds). Never

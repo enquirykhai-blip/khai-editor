@@ -27,15 +27,16 @@ def snap(lo, hi):
 
 
 out, worst = [], 0
-for r in spec.split(","):
-    a, b = (float(x) for x in r.split("-"))
+ranges = [tuple(float(x) for x in r.split("-")) for r in spec.split(",")]
+for k, (a, b) in enumerate(ranges):
     sf, la = snap(a - 0.14, a + 0.02); ef, lb = snap(b - 0.02, b + 0.14)
     out.append({"start": round(sf / fps, 4), "end": round(ef / fps, 4), "sf": sf, "ef": ef, "chunks": []})
     flag = "  <- loud" if max(la, lb) > 0.15 else ""
     # whisper often ends a word early ("Hotel" at 7.25-7.38 after a 7.24 end): speech right after the cut means a
     # clipped last word (or a filler that follows it): listen to the numbers and extend the end if it is the word
     tail = max(rms(ef / fps + i / 100) for i in range(2, 32)) / peak
-    if tail > 0.3: flag += f"  <- speech {tail:.2f} right after the end: last word clipped?"
+    joined = k + 1 < len(ranges) and ranges[k + 1][0] - b < 0.35  # next range carries on right here: not a clip
+    if tail > 0.3 and not joined: flag += f"  <- speech {tail:.2f} right after the end: last word clipped?"
     worst = max(worst, la, lb)
     print(f"{a:6.2f}->{sf / fps:6.2f} ({la:.2f})   {b:6.2f}->{ef / fps:6.2f} ({lb:.2f}){flag}")
 json.dump(out, open(os.path.join(work, "segments.json"), "w"), indent=1)
