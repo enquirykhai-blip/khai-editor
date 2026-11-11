@@ -3,7 +3,7 @@
 Scenes come from <work>/scenes.json (see SKILL.md and examples/scenes.json). All times are cut-timeline seconds.
 Import: load(path) -> Engine with .frame(t, out) and .hide (caption hide ranges).
 """
-import json, os, shutil, subprocess
+import json, math, os, shutil, subprocess
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
@@ -44,6 +44,20 @@ def ease(x):
 
 def back(x):
     x = min(1, max(0, x)); c = 1.7; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2
+
+
+# measured eases from motionmaxxing (runtime/motion.js: curves fitted frame by frame to 53 pro motion moments)
+def soft_land(x):  # firm decelerate, the workhorse for text and panels (12 f)
+    x = min(1, max(0, x)); return (1 - math.exp(-3.41 * x)) / (1 - math.exp(-3.41))
+
+
+def snap_settle(x):  # hero entry: 54% of the travel in the first 10% of the time (11 f)
+    x = min(1, max(0, x)); w, tau = 0.942, 0.118
+    return (w * (1 - math.exp(-x / tau)) + (1 - w) * x) / (w * (1 - math.exp(-1 / tau)) + (1 - w))
+
+
+def accel_exit(x):  # the leaving curve (13 f)
+    x = min(1, max(0, x)); return x ** 2.6
 
 
 # ---------- sprites ----------
@@ -315,11 +329,17 @@ class Engine:
         self.mask = Image.new("L", (W, H), 0) if GLASS else None  # where the footage is blurred (glass cards)
         for e in self.el:
             if not (e["t0"] - 0.001 <= t < e["t1"]): continue
-            im = e["img"]; tin = (t - e["t0"]) / (0.34 if e["kind"] == "card" else 0.3); tout = (e["t1"] - t) / 0.22
-            a = min(ease(tin), ease(tout))
-            s = 0.6 + 0.4 * back(tin) if e["kind"] == "pop" else (0.86 + 0.14 * back(tin)) * (0.96 + 0.04 * ease(tout)) if e["kind"] == "card" else 1.0
-            blur = 10 * (1 - ease(tin)) + 10 * (1 - ease(tout))
-            dy = (40 if e["kind"] == "card" else 18) * (1 - ease(tin)) if e["kind"] != "pop" else 0
+            # motion from motionmaxxing's measurements: things arrive by moving, landing decelerates from slightly
+            # oversize (nothing grows from zero, no bounce), opacity only covers the first ~5 frames, and leaving
+            # accelerates (shrink + lift, fading only at the very end)
+            im = e["img"]; k = e["kind"]
+            tin = (t - e["t0"]) / (0.40 if k == "card" else 0.36)  # ~12 / 11 frames
+            tout = 1 - (e["t1"] - t) / 0.30                       # exit window, 0 -> 1 as t reaches t1
+            land = snap_settle(tin) if k == "pop" else soft_land(tin); leave = accel_exit(tout) if tout > 0 else 0
+            a = min(1, max(0, (t - e["t0"]) / 0.17)) * (1 - accel_exit(max(0, (tout - 0.4) / 0.6)))
+            s = (1.30 - 0.30 * land if k == "pop" else 1.06 - 0.06 * land if k == "card" else 1.0) * (1 - (0.08 if k != "word" else 0.03) * leave)
+            blur = 6 * (1 - land) + 6 * leave
+            dy = (64 if k == "card" else 22 if k == "word" else 0) * (1 - land) - (24 if k != "pop" else 0) * leave
             if abs(s - 1) > 0.001: im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.BILINEAR)
             if blur > 0.5: im = im.filter(ImageFilter.GaussianBlur(blur))
             if a < 0.999: im = im.copy(); im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))

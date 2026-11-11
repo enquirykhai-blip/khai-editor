@@ -26,6 +26,8 @@ git clone https://github.com/Francium-Tech/CrispVoice.git ~/.cache/crispvoice
 sh ~/.cache/crispvoice/setup.sh
 ```
 
+Card motion uses curves measured by [motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) (Apache-2.0); install it with `git clone https://github.com/Tejashmakwana/motionmaxxing.git ~/.cache/motionmaxxing && bash ~/.cache/motionmaxxing/install.sh`.
+
 Removing burned-in captions (`scripts/dewm.py`) needs its own small venv; see SKILL.md step 1.
 
 ## Use

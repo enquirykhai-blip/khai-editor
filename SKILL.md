@@ -261,7 +261,12 @@ lives in the ceiling area y 220-480. The user rejected big cards ("besar sangat,
 above the defaults except for thumbnails. Use `"style": "card"` on a headline only when its footage is so busy
 that the glow is not enough (check the still). Colour one line per
 headline orange (`"color": "orange"`) for the number or promise that matters ("120 pax.", "kaw-kaw murah.");
-cards spring in (scale + rise) and words fade in on their beat. Captions hide while a headline repeats the spoken words (`hide_captions`
+cards move in with the measured motion from **motionmaxxing** (installed as its own skill at
+`~/.claude/skills/motionmaxxing` -> `~/.cache/motionmaxxing`, the user asked for it): landing decelerates
+(`soft_land`, ~12 f) from slightly oversize (pills and tiles from 1.3x with `snap_settle`, cards from 1.06x plus a
+64 px rise), nothing grows from zero, no bounce, opacity only over the first ~5 frames, and leaving accelerates
+(`accel_exit`: shrink + lift, fading at the very end). For a stand-alone motion graphic (a promo, an intro, a
+brand sting rather than an edit of footage) use the motionmaxxing skill itself. Captions hide while a headline repeats the spoken words (`hide_captions`
 = start time, `0.0` works for the opening, `strike` and `cta` hide automatically). A sans + serif pair on one
 line fits only about 16 characters ("Tak berani bersuara?" overflows): put the serif word on its own line. Some
 emoji have no glyph in the card font and render as a box (🛒): use an arrow (↓ ↗) in buttons instead. A CTA button text the user did not say ("Book sekarang")
