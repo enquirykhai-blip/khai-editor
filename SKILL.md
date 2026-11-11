@@ -371,7 +371,8 @@ the user said "belajar style video ni").** Measured on the 720x1280 original, sc
   (~#D97757, the Claude sunburst); everything else white, grey, black.
 - **Motion:** pieces fly in from the side or pop from small with a little blur, lines draw, lists re-order; the
   frame is never still. The previous graphic shrinks or slides away as the next arrives (no fade to black).
-- **Ending:** a coral pill "Comment SEO" over a white chat input (the CTA keyword), no outro card.
+- **Ending:** the reference closes on a coral "Comment SEO" pill; ours does not (the user dropped it): end on the
+  speaker's own closing line, at most a `price` or `pill`, like the default style's no-CTA rule.
 
 **When to use it:** when the user asks for this look ("split graphic", "macam video Claude SEO", "graphics atas,
 saya bawah"). Best for seated talk-to-camera explainers; on a walk-through room tour the panel follows the face per
@@ -393,7 +394,7 @@ cut piece, and pieces with no face show the room. Built 2026-11-11 ("ya, bina").
    | `browser` | window with url, heading, sub, button, 3 blocks that turn coral at `fix_t`: `t0,t1,url,heading,sub?,button?,button_t?,fix_t?,y?` |
    | `tree` | root with child cards on coral lines: `t0,t1,root_icon?/root_text?,children:[{icon,name,sub?,t}],y?` |
    | `price` | big number + coral serif sub: `t0,t1,value,sub?,size?,y?` ("RM80" / *satu malam*) |
-   | `comment` | closing ask, coral "Comment WORD" over an input typing WORD: `t0,t1,word,y?` (the one CTA this style keeps) |
+   | `comment` | **off by default, only if the user asks** (the user: "comment belakang tu tak perlu"): coral "Comment WORD" over an input typing WORD: `t0,t1,word,y?` |
    `photo`, `tiles`, `checklist`, `pill` and `headline` still work on the black ground.
 4. `overlay.py` full, `compose.py`, `clicks.py` as usual (the new types have their sounds).
 Check `qa_cards.jpg`: the face is in the panel, nothing overlaps the seam caption, the title clears the top 220 px.
