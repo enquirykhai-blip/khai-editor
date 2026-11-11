@@ -264,7 +264,10 @@ no "ACCESS CARD" over the hook; `cards.py` drops `label` on hooks). Keys: `t1,li
 defaults to -0.35 so the text is fully in at frame 0).
 **The whole title shows at once, from frame 0** (the user: "terus tunjuk semua", so a viewer reads the title
 straight away): never give hook words a `t`, no word-by-word build. Write it from what
-the video actually says, as a question or a bold claim, max ~6 words in two lines:
+the video actually says, as a question or a bold claim, max ~6 words in two lines. **Always two fonts**: line 1
+bold sans (`"style": "sans"`, the key word `"color": "orange"`), line 2 the serif italic (`"style": "serif"`, white).
+Never both lines sans: the user noticed hooks had become "satu font je" and wanted back the look of the first
+videos, bold on top and the artistic italic under it (e.g. "Penat bila **petang?**" / *cuba ni.*). Examples:
 "Hotel **RM80** / *dekat bandar Kuantan?*", "Bilik **family** / *ada tingkap.*", "**3 jenis** bilik / *pilih
 sendiri.*". Hold it through the first spoken sentence (usually 2.5-4.5 s, end on a word end), let captions run
 under it, and don't follow it with a headline that repeats the same words: start the next card on the next idea.
