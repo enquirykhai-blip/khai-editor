@@ -399,6 +399,15 @@ cut piece, and pieces with no face show the room. Built 2026-11-11 ("ya, bina").
 4. `overlay.py` full, `compose.py`, `clicks.py` as usual (the new types have their sounds).
 Check `qa_cards.jpg`: the face is in the panel, nothing overlaps the seam caption, the title clears the top 220 px.
 Demo: IMG_2268 rendered in this layout (scratch `demo split graphic`).
+**Split + explainer diagram** (the user picked `explainer-diagram` from the claude-video-studio gallery for the top
+of the split, on the RM80 video): build the diagram as a 1080x1920 HyperFrames piece (white dot grid, one-word
+cards with a line icon, wires that draw, a blue packet arriving at each card on its spoken word, the camera
+following the active card with a slow push-in, a pull-out to the whole machine at the recap), keep everything in
+y 0-1240, render it with `claude-video-studio/scripts/render.sh ... high`, then
+`split.py "$W" <fps> --ground <diagram.mp4> --light` (navy captions, no shadow) and add `{"type": "cue", "t": ...,
+"sound": "pop"}` scenes so each card arrival still gets its sound. No `--full` ranges here (navy captions on footage
+would not read). The RM80 piece lives in scratch `rm80-diagram/index.html` as a starting point: change `C` (word,
+icon, time, x, y) per video.
 
 ## 7. Revisions
 

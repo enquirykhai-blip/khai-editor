@@ -1,6 +1,8 @@
 """Split layout (the "split graphic" reference style): a near-black ground with a faint dot grid on top, the speaker
 in a rounded panel at the bottom, and full-screen cut-aways to the speaker for chosen lines.
-Usage: split.py <work> <fps> [--full "t0-t1,t0-t1"]      (cut.mov -> cut_split.mov, plus "ys" in chunks.json)
+Usage: split.py <work> <fps> [--full "t0-t1,t0-t1"] [--ground graphics.mp4 --light]
+       (cut.mov -> cut_split.mov, plus "ys" in chunks.json; --ground replaces the black ground with a rendered
+        1080x1920 graphics video, --light makes the captions navy for a white ground)
 
 The panel crop follows the face per cut piece (macOS Vision, faces.swift), putting it ~42% down the panel. Caption lines inside a --full range sit low over the chest (y 1530), every other
 line on the seam above the panel (y 1290). Graphics (scenes.json) then go on top as usual with overlay.py.
@@ -10,6 +12,9 @@ from PIL import Image, ImageDraw
 
 work, fps_s = sys.argv[1], sys.argv[2]
 n_, d_ = (fps_s.split("/") + ["1"])[:2]; fps = float(n_) / float(d_)
+GROUND = sys.argv[sys.argv.index("--ground") + 1] if "--ground" in sys.argv else None  # a rendered graphics video (e.g. a
+# claude-video-studio explainer-diagram piece at 1080x1920) used as the ground instead of the black dot grid
+LIGHT = "--light" in sys.argv  # light ground: captions turn navy
 full = [tuple(float(x) for x in r.split("-")) for r in (sys.argv[sys.argv.index("--full") + 1].split(",") if "--full" in sys.argv else []) if r]
 FF = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FP = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
@@ -62,7 +67,8 @@ cy = cy_expr
 en = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in full) or "0"
 fc = (f"[0:v]crop={W}:{CH}:0:{cy},scale={PW}:{PH},format=rgba[c];[c][2:v]alphamerge[p];"
       f"[1:v][p]overlay={PX}:{PY}[b];[0:v]format=yuv420p[f];[b][f]overlay=0:0:enable='{en}',format=yuv420p[v]")
-subprocess.run([FF, "-v", "error", "-y", "-i", src, "-loop", "1", "-i", os.path.join(work, "split_ground.png"),
+ground_in = ["-i", GROUND] if GROUND else ["-loop", "1", "-i", os.path.join(work, "split_ground.png")]
+subprocess.run([FF, "-v", "error", "-y", "-i", src, *ground_in,
                 "-loop", "1", "-i", os.path.join(work, "split_mask.png"), "-filter_complex", fc, "-map", "[v]", "-map", "0:a",
                 "-c:v", "h264_videotoolbox", "-b:v", "40M", "-c:a", "copy", "-r", fps_s, "-shortest",
                 os.path.join(work, "cut_split.mov")], check=True)
@@ -75,6 +81,6 @@ if os.path.exists(cp):
     for k, ids in enumerate(cfg["chunks"]):
         t = words[ids[0]][0]
         ys[str(k)] = 1530 if any(a <= t < b for a, b in full) else 1290
-    cfg["ys"] = ys; cfg["style"] = "split"
+    cfg["ys"] = ys; cfg["style"] = "split-light" if LIGHT else "split"
     json.dump(cfg, open(cp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(f"{len(known)} of {len(pieces)} pieces with a face, crop y {min(ys_crop)}..{max(ys_crop)}, {len(full)} full-screen ranges -> cut_split.mov")

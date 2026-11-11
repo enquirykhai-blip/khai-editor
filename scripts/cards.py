@@ -423,6 +423,9 @@ class Engine:
         self.put(shadowed(p, 20, 0.3, 8), t0, t1, y)
         self.s_input({"t0": t0 + 0.15, "t1": t1, "y": y + 150, "w": 700, "text": s["word"], "type_t": t0 + 0.45})
 
+    # a sound only, no picture (graphics that come from a rendered ground video still get their whoosh/pop)
+    def s_cue(self, s): pass
+
     # closing: one white card with serif question + place name + sub, dark button under it
     def s_cta(self, s):
         t1 = s["t1"]; y0 = 250

@@ -32,7 +32,8 @@ fix = {int(k): v for k, v in cfg.get("fix", {}).items()}
 skip, key = set(cfg.get("skip", [])), set(cfg.get("key", []))
 ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
-SPLIT = cfg.get("style") == "split"  # split layout: every word bold, a little bigger, on the seam above the panel
+SPLIT = cfg.get("style") in ("split", "split-light")  # split layout: every word bold, a little bigger, on the seam
+LIGHT = cfg.get("style") == "split-light"  # light ground (explainer diagram): navy words, no shadow
 SIZE = 66 if KARAOKE else 62 if SPLIT else 54
 CY = cfg.get("y", 1300 if KARAOKE else 1290 if SPLIT else 1200)
 YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
@@ -94,15 +95,16 @@ def frame(t):
     for c in chunks:
         if not (c["t0"] - 0.05 <= t < c["t1"]): continue
         a = ease((t - c["t0"] + 0.05) / (0.12 if KARAOKE else 0.06)); dy = int(10 * (1 - a)) if KARAOKE else 0
-        sh = c["shadow"].copy(); sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
-        out.alpha_composite(sh, (0, c["sy"] + dy))
+        if not LIGHT:
+            sh = c["shadow"].copy(); sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
+            out.alpha_composite(sh, (0, c["sy"] + dy))
         for p in c["parts"]:
             if KARAOKE:
                 on = ease((t - words[p["i"]][0] + 0.02) / 0.08)
                 col = ORANGE if p["i"] in key and on > 0 else (255, 255, 255)
                 alpha = (DIM + (1 - DIM) * on) * a
             else:
-                col, alpha = (255, 255, 255), a
+                col, alpha = ((20, 33, 61) if LIGHT else (255, 255, 255)), a
             layer = Image.new("RGBA", p["mask"].size, col + (0,))
             layer.putalpha(p["mask"].point(lambda v: int(v * alpha)))
             out.alpha_composite(layer, (p["x"], p["y"] + dy))
