@@ -32,8 +32,9 @@ fix = {int(k): v for k, v in cfg.get("fix", {}).items()}
 skip, key = set(cfg.get("skip", [])), set(cfg.get("key", []))
 ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
-SIZE = 66 if KARAOKE else 54
-CY = cfg.get("y", 1300 if KARAOKE else 1200)
+SPLIT = cfg.get("style") == "split"  # split layout: every word bold, a little bigger, on the seam above the panel
+SIZE = 66 if KARAOKE else 62 if SPLIT else 54
+CY = cfg.get("y", 1300 if KARAOKE else 1290 if SPLIT else 1200)
 YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
 hide = [tuple(r) for r in cfg.get("hide", [])]
 sp = os.path.join(work, "scenes.json")
@@ -53,7 +54,7 @@ def build(ids, cy=CY):
     txt = [fix.get(i, words[i][2]) for i in shown]
     size = SIZE
     while True:
-        fs = [font(size, i in key, i in ital) for i in shown]; f = fs[0]; space = font(size).getlength(" ")
+        fs = [font(size, SPLIT or i in key, i in ital) for i in shown]; f = fs[0]; space = font(size).getlength(" ")
         ws = [g.getlength(t) for g, t in zip(fs, txt)]; tw = sum(ws) + space * (len(ws) - 1)
         if tw <= MAXW or size <= 48: break
         size -= 2

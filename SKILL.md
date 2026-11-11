@@ -350,7 +350,7 @@ Write 5 titles under 60 characters from what they said (recommend the strike-sty
 `$OUT/tajuk & caption - <clip name>.txt`. Thumbnail text sits on a white card too: pick a frame where the card
 area is bright ceiling, not a dark wall panel, and a struck `strike` word on a grey ceiling reads faint.
 
-## Reference styles (learned, not built yet)
+## Reference styles
 
 **"Split graphic" (Claude SEO reel; file: `reference/split graphic style (Claude SEO).mp4`, studied 2026-11-11 when
 the user said "belajar style video ni").** Measured on the 720x1280 original, scaled to 1080x1920:
@@ -373,12 +373,31 @@ the user said "belajar style video ni").** Measured on the 720x1280 original, sc
   frame is never still. The previous graphic shrinks or slides away as the next arrives (no fade to black).
 - **Ending:** a coral pill "Comment SEO" over a white chat input (the CTA keyword), no outro card.
 
-**When to use it:** seated talk-to-camera explainers (a product, a tip, a system), not walk-through room tours,
-where the room is the picture. **To make it** this pipeline needs a split layout (black ground + speaker panel,
-`compose.py` places the cut in the panel) and a set of UI mock-up scenes (input bar, list, browser window, tree,
-price card). The closest ready-made option is the `split-screen` style in `khai-editor-2` (visuals on top, speaker
-below, but a serif headline + one window, uppercase captions). Neither is built here yet: tell the user that, and
-offer to build it, before promising this look.
+**When to use it:** when the user asks for this look ("split graphic", "macam video Claude SEO", "graphics atas,
+saya bawah"). Best for seated talk-to-camera explainers; on a walk-through room tour the panel follows the face per
+cut piece, and pieces with no face show the room. Built 2026-11-11 ("ya, bina"). **How:**
+1. Cut, zoom/grade and voice EQ as usual, then write `chunks.json` (skip `facesafe.py`: split.py places captions).
+2. Pick 1-3 lines worth a **full-screen** cut-away (the punch line, "tapi yang paling best...", the price), then
+   ```bash
+   "$PY" -I "$BT/scripts/split.py" "$W" <fps> --full "4.2-7.0,32.3-34.0" && mv "$W/cut.mov" "$W/cut_nosplit.mov" && mv "$W/cut_split.mov" "$W/cut.mov"
+   ```
+   It draws the black dot-grid ground, puts the speaker in the bottom panel (crop per cut piece from the face),
+   and sets the captions: every word bold white on the seam (y 1290), y 1530 inside a full-screen range.
+3. Write `scenes.json` with the split scene types (graphics live in y ~420-1180; keep them out of full-screen
+   ranges; one per phrase, changing every 1-2 s, coral the only accent):
+   | type | keys |
+   |---|---|
+   | `title` | top title from frame 0: `t1,top:[{text,style:sans/serif,size?,color?}],main,size?,y?` (coral underline under `main`) |
+   | `input` | chat box typing its text: `t0,t1,text,type_t?,w?,y?` |
+   | `list` | rows popping in order: `t0,t1,bar?,icon?,rows:[{text,t,ok?,tag?,tag_color?}],y?` (`ok` = green outline, `tag` = red pill such as "Kompetitor") |
+   | `browser` | window with url, heading, sub, button, 3 blocks that turn coral at `fix_t`: `t0,t1,url,heading,sub?,button?,button_t?,fix_t?,y?` |
+   | `tree` | root with child cards on coral lines: `t0,t1,root_icon?/root_text?,children:[{icon,name,sub?,t}],y?` |
+   | `price` | big number + coral serif sub: `t0,t1,value,sub?,size?,y?` ("RM80" / *satu malam*) |
+   | `comment` | closing ask, coral "Comment WORD" over an input typing WORD: `t0,t1,word,y?` (the one CTA this style keeps) |
+   `photo`, `tiles`, `checklist`, `pill` and `headline` still work on the black ground.
+4. `overlay.py` full, `compose.py`, `clicks.py` as usual (the new types have their sounds).
+Check `qa_cards.jpg`: the face is in the panel, nothing overlaps the seam caption, the title clears the top 220 px.
+Demo: IMG_2268 rendered in this layout (scratch `demo split graphic`).
 
 ## 7. Revisions
 
