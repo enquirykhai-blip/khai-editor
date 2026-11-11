@@ -1,4 +1,4 @@
-"""Caption + card overlay: captions plus the cards from scenes.json, as one ProRes 4444 layer (captions.mov).
+"""Caption + card overlay: captions plus the cards from scenes.json, as one RGBA layer (captions.mov, QuickTime RLE).
 Two caption styles (chunks.json "style"):
   "subtitle" (default): small white Avenir Next line that cuts in whole; `key` words bold, `ital` words italic.
   "karaoke": bigger Inter Bold, unspoken words dim, spoken words white, `key` words orange.
@@ -143,7 +143,9 @@ elif mode == "qa":
 else:
     n = int(sys.argv[3])
     ff = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", FPS_STR, "-i", "-",
-                           "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", os.path.join(work, "captions.mov")],
+                           # QuickTime RLE: lossless RGBA, ~6x faster to encode than ProRes 4444 on this Mac and smaller,
+                           # since most of the layer is transparent
+                           "-c:v", "qtrle", "-pix_fmt", "argb", os.path.join(work, "captions.mov")],
                           stdin=subprocess.PIPE)
     src = None
     if cards.GLASS:  # glass cards need the footage under them

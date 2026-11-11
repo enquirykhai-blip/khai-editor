@@ -1,6 +1,8 @@
 """Clean, bright, neutral-warm grade, white balance measured per clip.
 Usage: grade.py <work> <fps>                     (cut.mov -> cut_grade.mov)
        grade.py <work> preview t1,t2,...         (-> grade_prev.jpg: before on top, after below)
+       grade.py <work> vf                        (-> grade_vf.txt, the filter only: zoom.py --grade applies it in
+                                                  its own encode, saving a whole pass over the video)
 
 White balance: the near-white, low-saturation pixels (walls, marble, tiles) of 12 frames are averaged and the
 channel gains pull them to neutral (clamped to +-12%). Then a brightening curve that lifts skin tones and
@@ -50,7 +52,9 @@ vf = (f"colorchannelmixer=rr={gains[0]:.4f}:gg={gains[1]:.4f}:bb={gains[2]:.4f},
       f"curves=master='{curve}',eq=saturation=1.05,colorbalance=rm=0.01:bm=-0.01:rh=0:bh=0")
 print(f"white pixels {len(whites)}, gains R{gains[0]:.3f} G{gains[1]:.3f} B{gains[2]:.3f}, median {med:.2f}, mid lift {lift:.3f}, boost {boost}")
 
-if arg == "preview":
+if arg == "vf":
+    open(os.path.join(work, "grade_vf.txt"), "w").write(vf); print("-> grade_vf.txt")
+elif arg == "preview":
     ts = [float(x) for x in sys.argv[3].split(",")]
     ins, parts = [], []
     for i, t in enumerate(ts):

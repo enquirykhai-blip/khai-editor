@@ -1,4 +1,5 @@
-"""Punch-in on alternate cuts + a small ease-out push every 3 s. Usage: zoom.py <work> <fps>  (cut.mov -> cut_zoom.mov)"""
+"""Punch-in on alternate cuts + a small ease-out push every 3 s. Usage: zoom.py <work> <fps> [--grade]  (cut.mov -> cut_zoom.mov)
+--grade applies <work>/grade_vf.txt (grade.py <work> vf) in the same encode, so the grade costs no extra pass."""
 import json, os, shutil, subprocess, sys
 from PIL import Image
 
@@ -31,7 +32,8 @@ dec = subprocess.Popen([FF, "-v", "error", "-i", os.path.join(work, "cut.mov"), 
                        stdout=subprocess.PIPE)
 enc = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", fps_s, "-i", "-",
                         "-i", os.path.join(work, "cut.mov"), "-map", "0:v", "-map", "1:a", "-c:a", "copy",
-                        "-c:v", "libx264", "-crf", "12", "-preset", "fast", "-pix_fmt", "yuv420p",
+                        *(["-vf", open(os.path.join(work, "grade_vf.txt")).read()] if "--grade" in sys.argv else []),
+                        "-c:v", "h264_videotoolbox", "-b:v", "40M", "-pix_fmt", "yuv420p",
                         os.path.join(work, "cut_zoom.mov")], stdin=subprocess.PIPE)
 f = 0
 while True:

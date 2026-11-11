@@ -51,6 +51,13 @@ Requires the `claude-shorts` skill (venv, whisper, ffmpeg, its scripts). Variabl
 - `export PATH="$HOME/.cache/claude-shorts/bin:/opt/homebrew/bin:$PATH"`; run `$BT/scripts/*` with `"$PY" -I`.
 - Never overwrite a file in `$OUT`; new files get new names. Only exception: old versions of the same clip (step 7).
 
+**Speed and heat** (the user's 8 GB MacBook Air got hot and an edit took ~8 min: "kenapa sekarang ambil masa
+lama, macbook jadi panas"): every video encode uses Apple's media engine (`h264_videotoolbox`: render_cut and zoom at
+40M, the final at 14M), the overlay layer is QuickTime RLE, zoom and grade share one encode, and the face check reads
+half-size frames in one decode. A 59 s clip now takes ~2 min end to end with the same picture (PSNR ~40 dB against the
+old x264 render, no visible difference). Keep it that way: no libx264 `medium`, no extra full pass for a filter that
+can join an existing encode, and run long steps in the background.
+
 ## 1. Transcript
 
 Probe the clip (must be vertical; note its `r_frame_rate` = `<fps>`, passed everywhere). Look at a contact sheet
@@ -147,17 +154,22 @@ ranges, keep the filler in the audio and `skip` it in the captions. Then:
 ```bash
 "$PY" "$SK/scripts/render_cut.py" <clip> "$W"           # cut.mov, checks frame count
 "$PY" "$SK/scripts/words_on_cut.py" "$W" --fps <fps>    # words_cut.json (cut-timeline times)
-"$PY" -I "$BT/scripts/zoom.py" "$W" <fps> && mv "$W/cut.mov" "$W/cut_raw.mov" && mv "$W/cut_zoom.mov" "$W/cut.mov"
+"$PY" -I "$BT/scripts/grade.py" "$W" preview 2,<mid>,<late>     # grade_prev.jpg (see Colour grade below)
+"$PY" -I "$BT/scripts/grade.py" "$W" vf                           # grade_vf.txt
+"$PY" -I "$BT/scripts/zoom.py" "$W" <fps> --grade && mv "$W/cut.mov" "$W/cut_raw.mov" && mv "$W/cut_zoom.mov" "$W/cut.mov"
 ```
+Zoom and grade run in **one encode** (`--grade`): the user's 8 GB MacBook got hot and slow with a separate pass
+per step ("macbook saya jadi panas"), so never add a full re-encode where a filter can join an existing one.
 `zoom.py`: 1.10x punch-in on every other piece, +3% ease-out push every 3 s. A frame count one short of the
 expected count (`1495 (expected 1496)`) is rounding and fine; anything larger, look at the segments.
 
-**Colour grade (default, every video)**: right after zoom (and on the "Biar je" path after `render_cut.py`), before
+**Colour grade (default, every video)**: in the zoom encode (and on the "Biar je" path after `render_cut.py`), before
 captions and cards, so the white cards stay white:
 ```bash
 "$PY" -I "$BT/scripts/grade.py" "$W" preview 2,<mid>,<late>     # grade_prev.jpg: before on top, after below
-"$PY" -I "$BT/scripts/grade.py" "$W" <fps> && mv "$W/cut.mov" "$W/cut_ungraded.mov" && mv "$W/cut_grade.mov" "$W/cut.mov"
 ```
+(the grade itself is applied by `zoom.py --grade` above; on the "Biar je" path, where there is no zoom, run
+`"$PY" -I "$BT/scripts/grade.py" "$W" <fps>` and swap `cut_grade.mov` in as `cut.mov`)
 Clean, bright, neutral: white balance measured per clip from the white walls/marble, skin lifted (never darker: the
 user rejected an S-curve that made their skin look dark), +5% saturation, faint warmth, whites kept white, no
 crush, no clip, no teal-orange or matte LUT looks (the user approved this look on The Booster clip). Look at
@@ -209,7 +221,7 @@ its font weight, size, position and animation from crops at 2x, and save it as a
 **Face safe zone (default, every video)**: a caption must never sit on the speaker's face (the user: "subtitle
 buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). After writing `chunks.json`:
 ```bash
-"$PY" -I "$BT/scripts/facesafe.py" "$W"     # ~1.5 min for 30 s; writes per-line "ys" into chunks.json
+"$PY" -I "$BT/scripts/facesafe.py" "$W"     # half-size frames in one pass; writes per-line "ys" into chunks.json
 ```
 It finds the face in each line's start, middle and end frame with macOS Vision (`faces.swift`, compiled once to
 `~/.cache/khai-editor/faces`) and moves only the lines that would cross the face to just under the chin; lines

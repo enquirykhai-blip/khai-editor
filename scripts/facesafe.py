@@ -1,12 +1,13 @@
 """Caption safe zone: move any caption line that would sit on the speaker's face to just under the chin.
 Usage: facesafe.py <work>      (reads cut.mov, words_cut.json, chunks.json; writes "ys" into chunks.json)
 
-For each caption line it grabs frames at its start, middle and end, finds the face with macOS Vision
+For each caption line it reads its start, middle and end frame (half size, all in one ffmpeg pass), finds the face with macOS Vision
 (faces.swift), and if the caption band at the default y crosses the face, sets that line's centre to just below
 the lowest chin seen. A chin too low for that (caption would pass y 1560, where TikTok's own text starts) puts the
 line above the head instead. Lines with no face (back turned, close-ups of things) keep the default y.
 """
 import json, os, shutil, subprocess, sys, tempfile
+from PIL import Image
 
 work = sys.argv[1]
 FF = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
@@ -16,13 +17,32 @@ cfg = json.load(open(os.path.join(work, "chunks.json"), encoding="utf-8"))
 CY = cfg.get("y", 1300 if cfg.get("style") == "karaoke" else 1200)
 BAND, LOW, MARGIN = 46, 1560, 64  # half caption height, lowest allowed centre, chin -> caption centre
 
-tmp = tempfile.mkdtemp(dir=work); shots = []
+FP = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
+src = os.path.join(work, "cut.mov")
+n_, d_ = (subprocess.run([FP, "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", src],
+                         capture_output=True, text=True).stdout.strip().split("/") + ["1"])[:2]
+fps = float(n_) / float(d_)
+SCALE = 2  # frames are read at half size (540x960): one decode pass instead of a seek per frame, Vision finds faces fine
+want = {}
 for k, ids in enumerate(cfg["chunks"]):
     a, b = words[ids[0]][0], words[ids[-1]][1]
-    for j, t in enumerate((a + 0.05, (a + b) / 2, max(a + 0.05, b - 0.05))):
-        p = os.path.join(tmp, f"{k:03d}_{j}.png")
-        subprocess.run([FF, "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", os.path.join(work, "cut.mov"), "-frames:v", "1", p], check=True)
-        shots.append((k, p))
+    for t in (a + 0.05, (a + b) / 2, max(a + 0.05, b - 0.05)):
+        want.setdefault(int(round(t * fps)), set()).add(k)
+frames = sorted(want)
+tmp = tempfile.mkdtemp(dir=work)
+# one decode of the whole clip at half size, keeping only the frames we need (a select() listing hundreds of frame
+# numbers is too long for ffmpeg's expression parser)
+dec = subprocess.Popen([FF, "-v", "error", "-i", src, "-vf", "scale=540:960", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                       stdout=subprocess.PIPE)
+need, n, size = set(frames), 0, 540 * 960 * 3
+while need:
+    buf = dec.stdout.read(size)
+    if len(buf) < size: break
+    if n in need:
+        Image.frombytes("RGB", (540, 960), buf).save(os.path.join(tmp, f"{n:05d}.png")); need.discard(n)
+    n += 1
+dec.stdout.close(); dec.kill(); dec.wait()
+shots = [(k, os.path.join(tmp, f"{f:05d}.png")) for f in frames for k in want[f]]
 BIN = os.path.expanduser("~/.cache/khai-editor/faces")  # compiled once: interpreting the script per run is slow
 if not os.path.exists(BIN) or os.path.getmtime(BIN) < os.path.getmtime(os.path.join(HERE, "faces.swift")):
     os.makedirs(os.path.dirname(BIN), exist_ok=True)
@@ -31,7 +51,7 @@ out = subprocess.run([BIN] + [p for _, p in shots], capture_output=True, text=Tr
 face = {}
 for line in out.splitlines():
     f = line.split("\t")
-    if len(f) == 5: face[f[0]] = (float(f[1]), float(f[2]))
+    if len(f) == 5: face[f[0]] = (float(f[1]) * SCALE, float(f[2]) * SCALE)
 ys, moved = {}, []
 for k in range(len(cfg["chunks"])):
     boxes = [face[p] for kk, p in shots if kk == k and p in face]
