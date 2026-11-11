@@ -122,6 +122,12 @@ Walk-and-talk clips almost never pause, so `plan_cut.py` cannot find silences. C
 - **Never cut the speaker's own asides or personality lines** ("Panas lah dekat luar, kita explain dekat dalam
   lah"): only fillers, false starts, retakes and dead pauses go. The user asked why that line was cut and had it
   put back. If a real line seems off-topic, keep it and mention it; cut it only when the user says so.
+- **Bloopers go**: a reaction to a mishap ("Eh, what the?" at the door), a mumble or noise is not an aside;
+  cut it (the user: "intro kenapa macam ada bloopers, buang").
+- **Every word ends whole** (the user: "make sure semua perkataan saya sebut habis"). Whisper often ends a word
+  early, so a range ending on its time clips the last syllable ("Damai Avenue Ho-"). `snap_cuts.py` flags
+  `<- speech ... right after the end`: read the levels past that edge and move the end to where the word's tail is
+  quiet (it was 0.2 s late on "Hotel", 0.3 s on the closing "Hotel."), but not into a filler that follows.
 - Start every range on a word that reads well as a sentence start.
 
 **The first 3 seconds are the strongest hook in the footage.** Before planning the rest, read the whole
