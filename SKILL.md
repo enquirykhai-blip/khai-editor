@@ -162,7 +162,7 @@ its font weight, size, position and animation from crops at 2x, and save it as a
 **Face safe zone (default, every video)**: a caption must never sit on the speaker's face (the user: "subtitle
 buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). After writing `chunks.json`:
 ```bash
-"$PY" -I "$BT/scripts/facesafe.py" "$W"     # ~1.5 min for 30 s; writes per-line "ys" into chunks.json
+"$PY" -I "$BT/scripts/facesafe.py" "$W"     # half-size frames in one pass; writes per-line "ys" into chunks.json
 ```
 It finds the face in each line's start, middle and end frame with macOS Vision (`faces.swift`, compiled once to
 `~/.cache/khai-editor/faces`) and moves only the lines that would cross the face to just under the chin; lines
