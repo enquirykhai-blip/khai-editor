@@ -33,22 +33,6 @@ for s in json.load(open(os.path.join(work, "scenes.json")))["scenes"]:
         ev.append((s["t0"], "whoosh")); ev += [(r["fill_t"], "pop") for r in s["rows"]]
     elif k == "checklist":
         ev.append((s["t0"], "whoosh")); ev += [(r["t"], "pop") for r in s["rows"]]
-    elif k == "cue":
-        ev.append((s["t"], s.get("sound", "pop")))
-    elif k in ("title", "price", "browser"):
-        ev.append((max(0.0, s.get("t0", 0.0)) + (0.16 if k == "title" else 0), "whoosh"))
-        if k == "browser" and s.get("fix_t") is not None: ev.append((s["fix_t"], "ding"))
-    elif k == "input":
-        ev += [(s["t0"], "whoosh"), (s.get("type_t", s["t0"] + 0.3), "pop")]
-    elif k == "list":
-        ev.append((s["t0"], "whoosh")); ev += [(r["t"], "pop") for r in s["rows"]]
-    elif k == "tree":
-        ev.append((s["t0"], "whoosh")); ev += [(c["t"], "pop") for c in s["children"]]
-    elif k == "comment":
-        ev += [(s["t0"], "whoosh"), (s["t0"] + 0.45, "ding")]
-    elif k == "photo":
-        ev.append((s["t0"], "whoosh"))
-        if s.get("caption"): ev.append((s.get("caption_t", s["t0"] + 0.3), "pop"))
     elif k == "cta":
         ev.append((s["t0"], "whoosh"))
         if s.get("button_t") is not None: ev.append((s["button_t"], "ding"))

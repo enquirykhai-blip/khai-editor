@@ -1,8 +1,6 @@
 """Clean, bright, neutral-warm grade, white balance measured per clip.
 Usage: grade.py <work> <fps>                     (cut.mov -> cut_grade.mov)
        grade.py <work> preview t1,t2,...         (-> grade_prev.jpg: before on top, after below)
-       grade.py <work> vf                        (-> grade_vf.txt, the filter only: zoom.py --grade applies it in
-                                                  its own encode, saving a whole pass over the video)
 
 White balance: the near-white, low-saturation pixels (walls, marble, tiles) of 12 frames are averaged and the
 channel gains pull them to neutral (clamped to +-12%). Then a brightening curve that lifts skin tones and
@@ -45,16 +43,13 @@ lumas.sort()
 med = lumas[len(lumas) // 2] / 255
 lift = min(0.06, max(0.0, (0.52 - med) * 0.5))  # darker clip -> more lift, a bright one gets none
 mid = 0.5 + lift
-boost = float(os.environ.get("BOOST", 0))  # BOOST=0.05: lift shadows and skin harder, for a face in shade; sky and whites stay
-curve = (f"0/0 0.06/{0.055 + boost * 0.4:.3f} 0.25/{0.265 + lift * 0.8 + boost:.3f} 0.4/{0.43 + lift + boost * 1.2:.3f} "
-         f"0.5/{0.53 + lift + boost * 1.1:.3f} 0.75/{0.785 + lift * 0.5 + boost * 0.5:.3f} 0.88/0.915 1/1")  # skin (low mids) lifted, never pulled down; whites brighter
+curve = (f"0/0 0.06/0.055 0.25/{0.265 + lift * 0.8:.3f} 0.4/{0.43 + lift:.3f} 0.5/{0.53 + lift:.3f} "
+         f"0.75/{0.785 + lift * 0.5:.3f} 0.88/0.915 1/1")  # skin (low mids) lifted, never pulled down; whites brighter
 vf = (f"colorchannelmixer=rr={gains[0]:.4f}:gg={gains[1]:.4f}:bb={gains[2]:.4f},"
       f"curves=master='{curve}',eq=saturation=1.05,colorbalance=rm=0.01:bm=-0.01:rh=0:bh=0")
-print(f"white pixels {len(whites)}, gains R{gains[0]:.3f} G{gains[1]:.3f} B{gains[2]:.3f}, median {med:.2f}, mid lift {lift:.3f}, boost {boost}")
+print(f"white pixels {len(whites)}, gains R{gains[0]:.3f} G{gains[1]:.3f} B{gains[2]:.3f}, median {med:.2f}, mid lift {lift:.3f}")
 
-if arg == "vf":
-    open(os.path.join(work, "grade_vf.txt"), "w").write(vf); print("-> grade_vf.txt")
-elif arg == "preview":
+if arg == "preview":
     ts = [float(x) for x in sys.argv[3].split(",")]
     ins, parts = [], []
     for i, t in enumerate(ts):

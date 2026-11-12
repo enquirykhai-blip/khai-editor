@@ -1,4 +1,4 @@
-"""Caption + card overlay: captions plus the cards from scenes.json, as one RGBA layer (captions.mov, QuickTime RLE).
+"""Caption + card overlay: captions plus the cards from scenes.json, as one ProRes 4444 layer (captions.mov).
 Two caption styles (chunks.json "style"):
   "subtitle" (default): small white Avenir Next line that cuts in whole; `key` words bold, `ital` words italic.
   "karaoke": bigger Inter Bold, unspoken words dim, spoken words white, `key` words orange.
@@ -8,8 +8,7 @@ Usage: overlay.py <work> qa                 -> qa_captions.jpg (caption band, 12
        overlay.py <work> full <frames>      -> captions.mov
 Needs words_cut.json, chunks.json, cut.mov; scenes.json optional.
 chunks.json: {"chunks": [[idx, ...], ...], "fix": {"idx": "display"}, "skip": [idx], "key": [idx], "ital": [idx],
-              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300),
-              "ys": {"line index": centre} per-line override written by facesafe.py}
+              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300)}
 """
 import json, os, shutil, subprocess, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -32,11 +31,8 @@ fix = {int(k): v for k, v in cfg.get("fix", {}).items()}
 skip, key = set(cfg.get("skip", [])), set(cfg.get("key", []))
 ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
-SPLIT = cfg.get("style") in ("split", "split-light")  # split layout: every word bold, a little bigger, on the seam
-LIGHT = cfg.get("style") == "split-light"  # light ground (explainer diagram): navy words, no shadow
-SIZE = 66 if KARAOKE else 62 if SPLIT else 54
-CY = cfg.get("y", 1300 if KARAOKE else 1290 if SPLIT else 1200)
-YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
+SIZE = 66 if KARAOKE else 54
+CY = cfg.get("y", 1300 if KARAOKE else 1200)
 hide = [tuple(r) for r in cfg.get("hide", [])]
 sp = os.path.join(work, "scenes.json")
 eng = cards.load(sp) if os.path.exists(sp) else None
@@ -50,17 +46,17 @@ def font(size, bold=False, it=False):
     return ImageFont.truetype(AV, size, index={(0, 0): 5, (0, 1): 6, (1, 0): 0, (1, 1): 1}[(int(bold), int(it))])
 
 
-def build(ids, cy=CY):
+def build(ids):
     shown = [i for i in ids if i not in skip]
     txt = [fix.get(i, words[i][2]) for i in shown]
     size = SIZE
     while True:
-        fs = [font(size, SPLIT or i in key, i in ital) for i in shown]; f = fs[0]; space = font(size).getlength(" ")
+        fs = [font(size, i in key, i in ital) for i in shown]; f = fs[0]; space = font(size).getlength(" ")
         ws = [g.getlength(t) for g, t in zip(fs, txt)]; tw = sum(ws) + space * (len(ws) - 1)
         if tw <= MAXW or size <= 48: break
         size -= 2
     asc, desc = f.getmetrics(); lh = asc + desc
-    x = (W - tw) / 2; y = cy - lh / 2
+    x = (W - tw) / 2; y = CY - lh / 2
     parts = []
     for i, t, w, g in zip(shown, txt, ws, fs):
         m = Image.new("L", (int(w) + 16, lh + 8), 0)  # +16: italic overhang
@@ -78,7 +74,7 @@ def build(ids, cy=CY):
     return {"parts": parts, "shadow": shadow, "sy": int(y) - 60, "t0": words[ids[0]][0], "end": words[ids[-1]][1]}
 
 
-chunks = [build(c, YS.get(k, CY)) for k, c in enumerate(cfg["chunks"])]
+chunks = [build(c) for c in cfg["chunks"]]
 for k, c in enumerate(chunks):
     nxt = chunks[k + 1]["t0"] if k + 1 < len(chunks) else c["end"] + 0.6
     c["t1"] = min(nxt - 0.05, c["end"] + 0.6)  # never overlaps the next line's fade-in
@@ -95,16 +91,15 @@ def frame(t):
     for c in chunks:
         if not (c["t0"] - 0.05 <= t < c["t1"]): continue
         a = ease((t - c["t0"] + 0.05) / (0.12 if KARAOKE else 0.06)); dy = int(10 * (1 - a)) if KARAOKE else 0
-        if not LIGHT:
-            sh = c["shadow"].copy(); sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
-            out.alpha_composite(sh, (0, c["sy"] + dy))
+        sh = c["shadow"].copy(); sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
+        out.alpha_composite(sh, (0, c["sy"] + dy))
         for p in c["parts"]:
             if KARAOKE:
                 on = ease((t - words[p["i"]][0] + 0.02) / 0.08)
                 col = ORANGE if p["i"] in key and on > 0 else (255, 255, 255)
                 alpha = (DIM + (1 - DIM) * on) * a
             else:
-                col, alpha = ((20, 33, 61) if LIGHT else (255, 255, 255)), a
+                col, alpha = (255, 255, 255), a
             layer = Image.new("RGBA", p["mask"].size, col + (0,))
             layer.putalpha(p["mask"].point(lambda v: int(v * alpha)))
             out.alpha_composite(layer, (p["x"], p["y"] + dy))
@@ -146,9 +141,7 @@ elif mode == "qa":
 else:
     n = int(sys.argv[3])
     ff = subprocess.Popen([FF, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", FPS_STR, "-i", "-",
-                           # QuickTime RLE: lossless RGBA, ~6x faster to encode than ProRes 4444 on this Mac and smaller,
-                           # since most of the layer is transparent
-                           "-c:v", "qtrle", "-pix_fmt", "argb", os.path.join(work, "captions.mov")],
+                           "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", os.path.join(work, "captions.mov")],
                           stdin=subprocess.PIPE)
     src = None
     if cards.GLASS:  # glass cards need the footage under them
