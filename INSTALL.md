@@ -25,7 +25,7 @@ List it in plain words, then ask once ("Boleh saya teruskan install?"):
 |---|---|---|
 | Basic tools | Xcode Command Line Tools, Homebrew, ffmpeg, Python 3 | Python 3.12, ffmpeg (via winget) |
 | Video tools | claude-shorts skill + Whisper speech model (**~3 GB download**) | same |
-| Extra | OpenCV (removes old burned-in captions) | OpenCV (old captions + finds the face so subtitles stay under the chin) |
+| Extra | OpenCV (studies reference videos, removes old burned-in captions) | OpenCV (same, and finds the face so subtitles stay under the chin) |
 | Folders | `Desktop/AI Video Editor/` with `raw`, `reference`, `exports` | same (on the real Desktop, even if OneDrive moved it) |
 
 Mention it needs about 5 GB of free disk and a good internet connection, and takes 15-30 minutes.
@@ -87,15 +87,17 @@ If neither works, claude-shorts has changed upstream: tell the user, and apply t
 
 ## Step 5: OpenCV
 
+Needed on both: it studies the videos in `reference/` (cuts, zoom, b-roll, audio rhythm) and removes old
+burned-in captions.
 - **MacBook**:
   ```bash
   python3 -m venv ~/.cache/bilik-tour/cvenv && ~/.cache/bilik-tour/cvenv/bin/pip install -q numpy opencv-python-headless
   ```
-- **Windows** (needed: it also finds faces for the subtitle safe zone):
+- **Windows** (it also finds faces for the subtitle safe zone):
   ```bash
   py -3.12 -m venv ~/.cache/bilik-tour/cvenv && ~/.cache/bilik-tour/cvenv/Scripts/pip install -q numpy opencv-python-headless
   ```
-  The face model (~230 KB) downloads by itself the first time `facesafe.py` runs.
+  The face model (~230 KB) downloads by itself the first time it is needed.
 
 ## Step 6: Project folders
 
@@ -115,8 +117,13 @@ python3 ~/.claude/skills/khai-editor/scripts/doctor.py      # Windows: py ~/.cla
 Fix every `MISSING` line (each says which step) and run it again until it says **All set.** `WARN` lines are
 optional; mention them. Then tell the user, in their language, something like:
 
-> Siap! Cara guna: letak video dalam folder **Desktop > AI Video Editor > raw**, lepas tu taip `/khai-editor`
-> atau "edit video" dalam Claude Code. Video siap akan keluar dalam folder **exports**.
+> Siap! Dalam **Desktop > AI Video Editor** ada 3 folder:
+> - **raw**: letak video mentah yang nak diedit.
+> - **reference**: letak video orang lain yang gaya dia awak suka. Saya akan kaji dia (panjang setiap shot,
+>   font dan saiz tulisan, mana yang paling menonjol, zoom dan pergerakan, bila masuk b-roll, ritma audio)
+>   dan simpan gaya tu dalam `reference/styles` untuk guna bila awak cakap "ikut reference".
+> - **exports**: video yang dah siap keluar di sini.
+> Lepas letak video dalam raw, taip `/khai-editor` atau "edit video" dalam Claude Code.
 > (Kalau Claude Code tengah buka, tutup dan buka balik dulu supaya skill baru ni dikesan.)
 
 ## Updating later

@@ -8,7 +8,7 @@ Usage: overlay.py <work> qa                 -> qa_captions.jpg (caption band, 12
        overlay.py <work> full <frames>      -> captions.mov
 Needs words_cut.json, chunks.json, cut.mov; scenes.json optional.
 chunks.json: {"chunks": [[idx, ...], ...], "fix": {"idx": "display"}, "skip": [idx], "key": [idx], "ital": [idx],
-              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300),
+              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300), "size": px (54 / 66),
               "ys": {"line index": centre} per-line override written by facesafe.py}
 """
 import json, os, shutil, subprocess, sys
@@ -32,7 +32,7 @@ fix = {int(k): v for k, v in cfg.get("fix", {}).items()}
 skip, key = set(cfg.get("skip", [])), set(cfg.get("key", []))
 ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
-SIZE = 66 if KARAOKE else 54
+SIZE = int(cfg.get("size", 66 if KARAOKE else 54))
 CY = cfg.get("y", 1300 if KARAOKE else 1200)
 YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
 hide = [tuple(r) for r in cfg.get("hide", [])]

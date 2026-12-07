@@ -59,8 +59,7 @@ sub = plat.subtitle_faces()
 row(bool(sub), "subtitle font", sub and sub[(0, 0)][0] or "", "Avenir Next / Segoe UI not found: captions fall back to Inter",
     need=False)
 cv_ok = os.path.exists(plat.CV_PY) and runs([plat.CV_PY, "-c", "import cv2, numpy"])
-row(cv_ok, "OpenCV venv", plat.CV_PY, "INSTALL.md step 5" + ("" if plat.WIN else " (only for removing burned-in captions)"),
-    need=plat.WIN)  # on Windows it also finds faces for the caption safe zone
+row(cv_ok, "OpenCV venv", plat.CV_PY, "INSTALL.md step 5")  # reference analysis; on Windows also the face check
 
 P = plat.project()
 for sub_ in ("raw", "reference", "exports"):

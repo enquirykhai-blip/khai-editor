@@ -39,14 +39,16 @@ step by step (it starts by asking whether this is a MacBook or Windows), then co
 - `$P/raw/`: the user drops raw footage here. **Edit only clips from this folder.** When the user says "edit"
   without naming a clip, take every clip in `raw/` that has no `<clip name> - final*.mp4` in `exports/` yet,
   one after another (one hook + cut question per clip). Never edit, move or delete anything in `raw/`.
-- `$P/reference/`: reference videos. Use one only when the user asks to follow a reference ("ikut reference");
-  take the file they name, else the newest one there. Match its caption style, cards, pacing and cuts from crops
-  at 2x, and say what you copied from it. Never edit anything in `reference/`.
+- `$P/reference/`: reference videos whose style the user likes. Each one is reverse-engineered once into a saved
+  style profile in `$P/reference/styles/` (see **Reference videos** below), which is used when the user asks to
+  follow it ("ikut reference", "ikut gaya <name>"). Never edit, move or delete the videos in `reference/`;
+  `reference/styles/` is yours to write.
 - `$P/exports/`: every finished video goes here (`<clip name> - final.mp4`, revisions `- final v2 (...)`), plus
   thumbnails/titles when asked. Nothing else: work files stay in `$W`.
 
 Requires the `claude-shorts` skill (venv, whisper, ffmpeg, its scripts). Variables:
 - `$SK` = `~/.claude/skills/claude-shorts`, `$BT` = this skill's folder, `$PY` = `~/.cache/claude-shorts/venv/bin/python`
+- `$CV` = `~/.cache/bilik-tour/cvenv/bin/python` (OpenCV: reference analysis, burned-in caption removal)
 - `$W` = a work folder in the session scratchpad; `$OUT` = `$P/exports/`
 - `export PATH="$HOME/.cache/claude-shorts/bin:/opt/homebrew/bin:$PATH"`; run `$BT/scripts/*` with `"$PY" -I`.
 - Never overwrite a file in `$OUT`; new files get new names. Only exception: old versions of the same clip (step 7).
@@ -57,6 +59,54 @@ Requires the `claude-shorts` skill (venv, whisper, ffmpeg, its scripts). Variabl
 - Subtitle font Segoe UI instead of Avenir Next, Segoe UI Emoji on the cards, face check with OpenCV (YuNet)
   instead of macOS Vision: the scripts pick these by themselves (`scripts/plat.py`).
 - Pass Windows paths to the scripts with forward slashes (`C:/Users/...`), quoted.
+
+## Reference videos: reverse-engineer and save the style
+
+**When**: at the start of an edit (and whenever the user says "analyse reference" or drops a video in
+`reference/`), check `$P/reference/` for videos with no `$P/reference/styles/<video name>.md` yet, and analyse
+each of them before editing. Tell the user in one line that you are studying the reference first.
+
+1. Measure (cvenv python, ~1 min per minute of video):
+```bash
+"$CV" -I "$BT/scripts/analyze_ref.py" "$P/reference/<video>" "$W/ref_<name>"
+```
+   It writes `analysis.json` (every cut and shot length, zoom and its easing per shot, punch-ins, speaker vs
+   b-roll per shot, loudness, onsets, tempo, cuts on a beat, pauses), `shots.jpg` (one frame per shot),
+   `hook.jpg` (every 0.5 s of the first 6 s) and full-size `stills/`.
+2. Look: read `shots.jpg` and `hook.jpg`, then crop the text in `stills/` at 2x. For text animation, grab
+   consecutive frames around a caption change (`ffmpeg -ss <t> -i <video> -frames:v 8 ...`) and count frames.
+3. Write the profile, all six parts, numbers wherever there are numbers:
+   - **Shot duration**: median / shortest / longest shot, cuts per 10 s, first cut, how long the hook holds,
+     whether the pace speeds up or slows down (shots per third).
+   - **Typography**: font type (geometric / humanist sans, serif, rounded, handwritten) and the closest font we
+     have, weight, case, size in px on a 1080-wide frame, colour, outline / shadow / box, letter spacing, words
+     per caption line, caption position (y), word-by-word vs whole line vs karaoke.
+   - **Hierarchy**: what is biggest and what is smallest, how a keyword stands out (colour, weight, size jump,
+     highlight box), how many text levels on screen at once, labels above headlines.
+   - **Motion and easing**: zoom in / out per shot and how much, easing (from `move`), punch-ins and how often,
+     how text enters and leaves (pop, scale, slide, fade, typewriter) and in how many frames, transitions.
+   - **B-roll placement**: share of time, where it sits (opening, on each mentioned item, on lists, at the end),
+     how long each piece is, the speaker / b-roll pattern, whether captions stay on over b-roll.
+   - **Audio rhythm**: loudness, music or not (tempo, beat strength), sound effects per 10 s and on what,
+     cuts landing on beats, pauses kept or cut tight.
+4. Save two files (create `reference/styles/` if needed):
+   - `$P/reference/styles/<video name>.md`: the six parts above, written in the user's language with the numbers.
+   - `$P/reference/styles/<video name>.json`: the settings this skill can use directly:
+```json
+{"zoom": {"punch": 1.10, "push": 0.03, "step": 3.0, "ramp": 0.5, "ease": "out"},
+ "captions": {"style": "subtitle", "size": 54, "y": 1200, "words_per_line": 3},
+ "cut": {"max_pause": 0.3, "hook_seconds": 3},
+ "sfx": {"per_10s": 4}, "music": false, "broll_share": 0.3}
+```
+   Tell the user in a few lines what you learned (pace, font, zoom, b-roll, audio).
+
+**Using a saved style** ("ikut reference" / "ikut gaya <name>"; no name = the newest video in `reference/`):
+read its `.md` and `.json` (analyse first if there is none). Copy `zoom` into `$W/style.json` before `zoom.py`;
+put `captions.style`, `size` and `y` into `chunks.json` and split lines to `words_per_line`; cut pauses to
+`max_pause`; aim for about `sfx.per_10s` sound effects; follow the typography, hierarchy and text motion when
+writing `scenes.json`. This skill edits one clip, so b-roll placement guides where cards and close-up moments go
+(and where to cut in any extra clips the user drops in `raw/` for it). Tell the user what you copied and what you
+could not.
 
 ## 1. Transcript
 
@@ -82,10 +132,9 @@ the chest). Check the contact sheet for them. They are worth two things:
    (keep `transcript_orig.json`) before cutting, so every later step uses the right words.
 2. **They must go**, or two caption tracks fight. They sit in one fixed box, so remove the letters only:
    `delogo` leaves a blurred rectangle on the shirt; `dewm.py` masks the thin white strokes (top-hat) and
-   inpaints them, which leaves a much softer trace. One-time setup, then preview before the full pass:
+   inpaints them, which leaves a much softer trace. Preview before the full pass:
 ```bash
-python3 -m venv ~/.cache/bilik-tour/cvenv && ~/.cache/bilik-tour/cvenv/bin/pip install -q numpy opencv-python-headless
-CV=~/.cache/bilik-tour/cvenv/bin/python     # Windows: already made by INSTALL.md, CV=~/.cache/bilik-tour/cvenv/Scripts/python.exe
+CV=~/.cache/bilik-tour/cvenv/bin/python     # made by INSTALL.md; Windows: ~/.cache/bilik-tour/cvenv/Scripts/python.exe
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/dewm_prev.png" 6.8,11.0,35.4 --box 370,710,1110,1190   # before | after
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/src.mov" --box 370,710,1110,1190 --fps <fps>           # use as <clip>
 ```
