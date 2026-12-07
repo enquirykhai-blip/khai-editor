@@ -48,3 +48,8 @@ Drop footage in `raw/`, then type `/khai-editor` or "edit video" in Claude Code.
 | Old versions of a video (after asking) | Trash | Recycle Bin |
 
 The scripts pick these by themselves (`scripts/plat.py`).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Free to use, change and share, including commercially, as long as the copyright notice stays.
+The [claude-shorts](https://github.com/Ansub/claude-shorts) skill it builds on, and the models and fonts it downloads, keep their own licenses.
