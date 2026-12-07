@@ -27,12 +27,13 @@ python3 ~/.claude/skills/khai-editor/scripts/doctor.py
 
 ## Use
 
-The installer makes `Desktop/AI Video Editor/` with three folders:
+The installer makes `Desktop/AI Video Editor/` with four folders:
 
 | Folder | What goes in |
 |---|---|
 | `raw/` | your raw clips to edit |
 | `reference/` | videos whose style you like. Claude reverse-engineers each one (shot duration, typography, hierarchy, motion and easing, b-roll placement, audio rhythm; `scripts/analyze_ref.py`) and saves the style in `reference/styles/`, used when you say "ikut reference" |
+| `assets/` | your logos, photos and b-roll clips. Claude puts one in only where it matches what is said: on a small card (`photo` scene) or full screen over the speaker (`scripts/broll.py`) |
 | `exports/` | finished videos |
 
 Drop footage in `raw/`, then type `/khai-editor` or "edit video" in Claude Code.

@@ -62,7 +62,7 @@ cv_ok = os.path.exists(plat.CV_PY) and runs([plat.CV_PY, "-c", "import cv2, nump
 row(cv_ok, "OpenCV venv", plat.CV_PY, "INSTALL.md step 5")  # reference analysis; on Windows also the face check
 
 P = plat.project()
-for sub_ in ("raw", "reference", "exports"):
+for sub_ in ("raw", "reference", "assets", "exports"):
     d = os.path.join(P, sub_)
     row(os.path.isdir(d), f"folder {sub_}/", d, f"create {d} (INSTALL.md step 6)")
 

@@ -43,6 +43,13 @@ step by step (it starts by asking whether this is a MacBook or Windows), then co
   style profile in `$P/reference/styles/` (see **Reference videos** below), which is used when the user asks to
   follow it ("ikut reference", "ikut gaya <name>"). Never edit, move or delete the videos in `reference/`;
   `reference/styles/` is yours to write.
+- `$P/assets/`: the user's own material for videos: logos, photos (room, product, map, menu) and b-roll clips.
+  Look at every file first (open pictures as images, take a still from each clip) so you know what it shows. Use
+  one **only where it shows what the speaker is saying right then** and the footage doesn't already show it: the
+  logo when the hotel or brand is named, the pool photo when the pool is mentioned, a lobby clip over "lobby dia
+  luas". Two ways: a `photo` scene (a picture on a small card, step 4; a logo with `"rim": false` and a small `w`)
+  or full-screen b-roll over the speaker (`broll.py`, step 2). Never add one just to decorate, never edit, move or
+  delete anything in `assets/`, and say in the final message which files you used and where.
 - `$P/exports/`: every finished video goes here (`<clip name> - final.mp4`, revisions `- final v2 (...)`), plus
   thumbnails/titles when asked. Nothing else: work files stay in `$W`.
 
@@ -192,6 +199,16 @@ ranges, keep the filler in the audio and `skip` it in the captions. Then:
 `zoom.py`: 1.10x punch-in on every other piece, +3% ease-out push every 3 s. A frame count one short of the
 expected count (`1495 (expected 1496)`) is rounding and fine; anything larger, look at the segments.
 
+**B-roll from `assets/`** (only when a clip or photo there matches what is said, see the folder rules above):
+write `$W/broll.json` with cut-timeline times from `words_cut.json`, then, after zoom and before the grade so the
+grade covers it too:
+```bash
+"$PY" -I "$BT/scripts/broll.py" "$W" <fps> && mv "$W/cut.mov" "$W/cut_nobroll.mov" && mv "$W/cut_broll.mov" "$W/cut.mov"
+```
+`[{"file": "lobby.mp4", "t0": 4.2, "t1": 6.0, "from": 1.5}, {"file": "kolam.jpg", "t0": 9.0, "t1": 10.4}]`: each
+piece fills the frame (centre-cropped) while the voice runs on; pictures get a slow 4% push. Keep each piece
+1-2.5 s, start and end it on word starts, and leave the hook's first 3 s on the speaker. Captions stay on.
+
 **Colour grade (default, every video)**: right after zoom (and on the "Biar je" path after `render_cut.py`), before
 captions and cards, so the white cards stay white:
 ```bash
@@ -253,6 +270,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `tiles` | facilities popping one by one, then all ticked | `title,t0,t1,tick_t?,items:[{icon,name,t}]` (2-5 items) |
 | `bars` | two-option comparisons (air sejuk/panas) | `title,t0,t1,rows:[{icon,name,fill_t,color,note?,note_t?}]` |
 | `checklist` | recap card ("Bilik standard king") | `title,t0,t1,rows:[{icon,name,t,ok?}]`; `ok:false` = grey dash, keep honest minuses |
+| `photo` | a picture from `assets/` while it is talked about: rounded, thin white rim, soft shadow, springs in; optional pill under it. Logo: `"rim": false`, `w` ~220 | `file` (name in `assets/`, or a full path), `t0,t1,w?` (default 600, max height 640)`,y?` (default 240)`,caption?,icon?,caption_t?,rim?` |
 | `cta` | **off by default, only if the user asks**: closing question, hotel card, dark button | `t0,t1,question?,icon,name,sub?,name_t,button?,button_t` |
 
 `icon` is an emoji (`"tick"` for a green tick in a pill). Style rules from the reference video: bold sans

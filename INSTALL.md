@@ -26,7 +26,7 @@ List it in plain words, then ask once ("Boleh saya teruskan install?"):
 | Basic tools | Xcode Command Line Tools, Homebrew, ffmpeg, Python 3 | Python 3.12, ffmpeg (via winget) |
 | Video tools | claude-shorts skill + Whisper speech model (**~3 GB download**) | same |
 | Extra | OpenCV (studies reference videos, removes old burned-in captions) | OpenCV (same, and finds the face so subtitles stay under the chin) |
-| Folders | `Desktop/AI Video Editor/` with `raw`, `reference`, `exports` | same (on the real Desktop, even if OneDrive moved it) |
+| Folders | `Desktop/AI Video Editor/` with `raw`, `reference`, `assets`, `exports` | same (on the real Desktop, even if OneDrive moved it) |
 
 Mention it needs about 5 GB of free disk and a good internet connection, and takes 15-30 minutes.
 Run `python3 scripts/doctor.py` (Windows: `py scripts/doctor.py`) first if the repo is already on the machine:
@@ -101,11 +101,11 @@ burned-in captions.
 
 ## Step 6: Project folders
 
-- **MacBook**: `mkdir -p ~/Desktop/"AI Video Editor"/{raw,reference,exports}`
+- **MacBook**: `mkdir -p ~/Desktop/"AI Video Editor"/{raw,reference,assets,exports}`
 - **Windows**: the Desktop is often inside OneDrive, so ask Windows where it is:
   ```bash
   D="$(powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')" | tr -d '\r')"
-  mkdir -p "$D/AI Video Editor"/{raw,reference,exports}
+  mkdir -p "$D/AI Video Editor"/{raw,reference,assets,exports}
   ```
   Tell the user the full path you used.
 
@@ -117,11 +117,13 @@ python3 ~/.claude/skills/khai-editor/scripts/doctor.py      # Windows: py ~/.cla
 Fix every `MISSING` line (each says which step) and run it again until it says **All set.** `WARN` lines are
 optional; mention them. Then tell the user, in their language, something like:
 
-> Siap! Dalam **Desktop > AI Video Editor** ada 3 folder:
+> Siap! Dalam **Desktop > AI Video Editor** ada 4 folder:
 > - **raw**: letak video mentah yang nak diedit.
 > - **reference**: letak video orang lain yang gaya dia awak suka. Saya akan kaji dia (panjang setiap shot,
 >   font dan saiz tulisan, mana yang paling menonjol, zoom dan pergerakan, bila masuk b-roll, ritma audio)
 >   dan simpan gaya tu dalam `reference/styles` untuk guna bila awak cakap "ikut reference".
+> - **assets**: letak logo, gambar (bilik, produk, peta) dan klip b-roll. Saya guna bila ia kena dengan apa
+>   yang awak cakap dalam video, contohnya logo masa sebut nama hotel, gambar kolam masa cerita pasal kolam.
 > - **exports**: video yang dah siap keluar di sini.
 > Lepas letak video dalam raw, taip `/khai-editor` atau "edit video" dalam Claude Code.
 > (Kalau Claude Code tengah buka, tutup dan buka balik dulu supaya skill baru ni dikesan.)
