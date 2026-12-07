@@ -1,7 +1,7 @@
 # khai-editor
 
 A Claude Code skill that turns one raw vertical clip (room tours, product promos) into a finished
-TikTok/Reel: word-level cuts (fillers, false starts, retakes, dead pauses), strongest line first,
+TikTok/Reel: background noise removed from the voice, word-level cuts (fillers, false starts, retakes, dead pauses), strongest line first,
 punch-in zoom, a clean colour grade, subtitles, small motion-graphic cards and whoosh/pop/ding sounds.
 Works on **MacBook** and **Windows**. `SKILL.md` holds the full workflow.
 

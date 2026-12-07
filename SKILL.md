@@ -122,6 +122,19 @@ Probe the clip (must be vertical; note its `r_frame_rate` = `<fps>`, passed ever
 ```bash
 "$PY" "$SK/scripts/transcribe.py" <clip> "$W" --lang auto
 ```
+**Background noise (default, every video, before the transcript)**: the user found background noise too loud on
+a test edit (aircond, fan, traffic, crowd, wind). Clean the voice first, then use the cleaned copy as `<clip>` in
+every step below (the transcript gets better too):
+```bash
+"$CV" -I "$BT/scripts/denoise.py" <clip> "$W/src_dn.mov"     # --level auto|light|normal|strong|off
+```
+It measures the noise, picks the level itself (RNNoise speech denoiser + an 80 Hz high-pass, plus an FFT
+denoise on noisy clips), and prints the noise floor and speech level before and after. The floor should drop
+(10-25 dB); the speech must not drop more than ~2 dB, else rerun one level lighter. If the voice sounds thin or
+robotic to the user afterwards, go one level lighter (`--level light`). Skip it (`--level off`) for clips with a
+music bed under the voice (already-edited voiceover exports: it would remove the music) and when the user asks
+("jangan buang noise"). Say the level used and how much the noise dropped in the final message.
+
 **Not a room?** A talk-to-camera product promo still gets the card style: hook headline, `strike` for the
 pain -> promise, `tiles` for what's inside, `checklist` for the results. No CTA card (see step 4).
 **Mirrored front-camera clip** (text on the product reads backwards): flip it. If the clip already has burned-in
