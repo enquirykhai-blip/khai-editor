@@ -9,7 +9,8 @@ description: >-
   cards (thumbnails, titles and a caption only on request). Removes captions already burned into the clip. Also fits talk-to-camera
   product promos (TikTok Shop books etc.), with the cards rewritten for the product. Builds on the claude-shorts
   skill's tools. Use when someone sends a room, property or product clip and says "edit bilik", "edit video bilik", "room tour", "buat macam video bilik
-  hari tu", "edit hotel video", or types /khai-editor.
+  hari tu", "edit hotel video", or types /khai-editor. Runs on macOS and Windows. Also use when someone asks to
+  install, set up or update khai-editor: then follow INSTALL.md (it asks MacBook or Windows first).
 ---
 
 # khai-editor
@@ -29,7 +30,12 @@ retakes, dead pauses) + strongest line first + zoom as in step 2,
 "Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). Wait for both answers, then
 work end to end.
 
-**Project folders** (`$P` = `~/Desktop/AI Video Editor`; the user set these up):
+**Setup check** (first edit on a machine, or when a tool is missing): run
+`python3 "$BT/scripts/doctor.py"` (Windows: `py`). If anything is `MISSING`, follow `$BT/INSTALL.md`
+step by step (it starts by asking whether this is a MacBook or Windows), then come back to the edit.
+
+**Project folders** (`$P` = `~/Desktop/AI Video Editor`; on Windows the real Desktop, often inside OneDrive:
+`powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`; the user set these up):
 - `$P/raw/`: the user drops raw footage here. **Edit only clips from this folder.** When the user says "edit"
   without naming a clip, take every clip in `raw/` that has no `<clip name> - final*.mp4` in `exports/` yet,
   one after another (one hook + cut question per clip). Never edit, move or delete anything in `raw/`.
@@ -44,6 +50,13 @@ Requires the `claude-shorts` skill (venv, whisper, ffmpeg, its scripts). Variabl
 - `$W` = a work folder in the session scratchpad; `$OUT` = `$P/exports/`
 - `export PATH="$HOME/.cache/claude-shorts/bin:/opt/homebrew/bin:$PATH"`; run `$BT/scripts/*` with `"$PY" -I`.
 - Never overwrite a file in `$OUT`; new files get new names. Only exception: old versions of the same clip (step 7).
+
+**On Windows** (Claude Code runs Git Bash there; `uname -s` starts with `MINGW`), the same commands work with:
+- `$PY` = `~/.cache/claude-shorts/venv/Scripts/python.exe`, `$CV` = `~/.cache/bilik-tour/cvenv/Scripts/python.exe`
+- `export PATH="$HOME/.cache/claude-shorts/bin:$PATH"` (ffmpeg comes from winget, already on PATH)
+- Subtitle font Segoe UI instead of Avenir Next, Segoe UI Emoji on the cards, face check with OpenCV (YuNet)
+  instead of macOS Vision: the scripts pick these by themselves (`scripts/plat.py`).
+- Pass Windows paths to the scripts with forward slashes (`C:/Users/...`), quoted.
 
 ## 1. Transcript
 
@@ -72,7 +85,7 @@ the chest). Check the contact sheet for them. They are worth two things:
    inpaints them, which leaves a much softer trace. One-time setup, then preview before the full pass:
 ```bash
 python3 -m venv ~/.cache/bilik-tour/cvenv && ~/.cache/bilik-tour/cvenv/bin/pip install -q numpy opencv-python-headless
-CV=~/.cache/bilik-tour/cvenv/bin/python
+CV=~/.cache/bilik-tour/cvenv/bin/python     # Windows: already made by INSTALL.md, CV=~/.cache/bilik-tour/cvenv/Scripts/python.exe
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/dewm_prev.png" 6.8,11.0,35.4 --box 370,710,1110,1190   # before | after
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/src.mov" --box 370,710,1110,1190 --fps <fps>           # use as <clip>
 ```
@@ -154,7 +167,7 @@ Write `$W/chunks.json` by hand from `words_cut.json` (a list of `[start, end, wo
 - `ital`: a few emphasis words said with weight ("*terlalu*", "*lebih*", "***kaw-kaw***" = key + ital).
 - `style`: `"subtitle"` (default) or `"karaoke"`; `y`: caption centre (default 1200 subtitle, 1300 karaoke).
 
-**Subtitle style is the default** (the user picked it from a reference video): Avenir Next, ~54 px, white,
+**Subtitle style is the default** (the user picked it from a reference video): Avenir Next (Segoe UI on Windows), ~54 px, white,
 regular words Medium, keywords Bold, emphasis italic, the whole line cuts in at once, no colour, no karaoke, firm
 tight shadow so the thin face reads on white walls and marble. Use `"style": "karaoke"` (big Inter Bold, dim ->
 white, keywords orange) only if the user asks for it. If the user sends a reference clip for captions, match
@@ -165,7 +178,7 @@ buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). Aft
 "$PY" -I "$BT/scripts/facesafe.py" "$W"     # half-size frames in one pass; writes per-line "ys" into chunks.json
 ```
 It finds the face in each line's start, middle and end frame with macOS Vision (`faces.swift`, compiled once to
-`~/.cache/khai-editor/faces`) and moves only the lines that would cross the face to just under the chin; lines
+`~/.cache/khai-editor/faces`; on Windows OpenCV YuNet, `faces_cv.py` in the cvenv) and moves only the lines that would cross the face to just under the chin; lines
 with no face or already clear keep the default y. A chin too low (caption past y 1560, TikTok's own text) puts the
 line above the head. Re-run it whenever the cut or the chunks change.
 ```bash
@@ -276,7 +289,7 @@ captions/cards -> overlay `full` + compose + clicks (~3 min); sounds only -> jus
 `final_nosfx.mp4` (seconds). Keep the previous `chunks.json`/`scenes.json` as `*_v<n>.json` before editing.
 **Old versions go once the new one is done** (the user: "lepas awak siap baru, buang video lama"): only after
 the new revision passes its checks (frame count, 1080x1920, stills), move every older export of **that same clip**
-(`<clip name> - final.mp4`, `- final v2 (...)`, ...) from `exports/` to the macOS Trash
-(`osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`), never `rm`, so the user can still
-restore it. Never touch other clips' exports. Say which file went to the Trash. When a
+(`<clip name> - final.mp4`, `- final v2 (...)`, ...) from `exports/` to the Trash, never `rm`, so the user can
+still restore it. macOS: `osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`. Windows
+(Recycle Bin): `powershell -NoProfile -Command "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('<C:\path>', 'OnlyErrorDialogs', 'SendToRecycleBin')"`. Never touch other clips' exports. Say which file went to the Trash. When a
 revision turns out to be a lasting preference, update this skill (defaults in the scripts, rules here).

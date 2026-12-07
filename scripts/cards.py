@@ -3,14 +3,16 @@
 Scenes come from <work>/scenes.json (see SKILL.md and examples/scenes.json). All times are cut-timeline seconds.
 Import: load(path) -> Engine with .frame(t, out) and .hide (caption hide ranges).
 """
-import json, os, shutil, subprocess
+import json, os, shutil, subprocess, sys, urllib.request
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
 INTER = os.path.expanduser("~/.claude/skills/claude-shorts/assets/fonts/Inter.ttf")
 SERIF = os.path.expanduser("~/.config/claude-shorts/fonts/InstrumentSerif-Italic.ttf")
 SERIF_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-Italic.ttf"
-EMOJI = "/System/Library/Fonts/Apple Color Emoji.ttc"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plat
+EMOJI = plat.emoji_font()  # Apple Color Emoji (macOS), Segoe UI Emoji (Windows)
 INK, GREY, ORANGE, GREEN, BLUE = (29, 29, 31), (138, 138, 142), (240, 128, 74), (52, 199, 89), (64, 156, 255)
 COLORS = {"orange": ORANGE, "blue": BLUE, "green": GREEN, "grey": GREY, "ink": INK}
 CARD = (250, 249, 247)
@@ -21,7 +23,7 @@ _fc = {}
 def ensure_fonts():
     if not os.path.exists(SERIF):
         os.makedirs(os.path.dirname(SERIF), exist_ok=True)
-        subprocess.run(["curl", "-sfL", "-o", SERIF, SERIF_URL], check=True)
+        urllib.request.urlretrieve(SERIF_URL, SERIF + ".part"); os.replace(SERIF + ".part", SERIF)
 
 
 def inter(size, weight="Bold"):
@@ -60,9 +62,18 @@ def text(s, font, color=INK, track=0):
     return im
 
 
+def emoji_font():
+    # bitmap emoji fonts take only their own size (Apple 160, Noto 109); Segoe UI Emoji (outline) takes any
+    if "emoji" not in _fc:
+        for s in (160, 109):
+            try: _fc["emoji"] = ImageFont.truetype(EMOJI, s); break
+            except OSError: continue
+    return _fc["emoji"]
+
+
 def emoji(ch, size):
-    f = ImageFont.truetype(EMOJI, 160)
-    im = Image.new("RGBA", (220, 220), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+    f = emoji_font()
+    im = Image.new("RGBA", (300, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).text((30, 30), ch, font=f, embedded_color=True)
     return im.crop(im.getbbox()).resize((size, size), Image.LANCZOS)
 
 
