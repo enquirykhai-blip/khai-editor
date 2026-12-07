@@ -1,4 +1,9 @@
-"""Punch-in on alternate cuts + a small ease-out push every 3 s. Usage: zoom.py <work> <fps>  (cut.mov -> cut_zoom.mov)"""
+"""Punch-in on alternate cuts + a small ease-out push every 3 s. Usage: zoom.py <work> <fps>  (cut.mov -> cut_zoom.mov)
+
+A reference style can change the numbers: <work>/style.json {"zoom": {"punch": 1.10, "push": 0.03, "step": 3.0,
+"ramp": 0.5, "ease": "out" | "in-out" | "linear"}} (any key left out keeps the default; punch 1.0 = no punch-in,
+push 0 = no slow push). Written from a saved reference profile, see SKILL.md "Reference videos".
+"""
 import json, os, shutil, subprocess, sys
 from PIL import Image
 
@@ -6,7 +11,12 @@ work, fps_s = sys.argv[1], sys.argv[2]
 n_, d_ = (fps_s.split("/") + ["1"])[:2]; FPS = float(n_) / float(d_)
 W, H = 1080, 1920
 FF = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
-STEP, PUSH, RAMP, PUNCH = 3.0, 0.03, 0.5, 1.10
+STEP, PUSH, RAMP, PUNCH, EASE = 3.0, 0.03, 0.5, 1.10, "out"
+_sp = os.path.join(work, "style.json")
+if os.path.exists(_sp):
+    _z = json.load(open(_sp, encoding="utf-8")).get("zoom", {})
+    STEP, PUSH, RAMP = float(_z.get("step", STEP)), float(_z.get("push", PUSH)), max(0.05, float(_z.get("ramp", RAMP)))
+    PUNCH, EASE = float(_z.get("punch", PUNCH)), _z.get("ease", EASE)
 CX, CY = 540, 860  # zoom centre: upper body
 
 bounds, rec = [], 0
@@ -15,7 +25,10 @@ for s in json.load(open(os.path.join(work, "segments.json"))):
 
 
 def ease_out(x):
-    x = min(1, max(0, x)); return 1 - (1 - x) ** 3
+    x = min(1, max(0, x))
+    if EASE == "linear": return x
+    if EASE == "in-out": return 4 * x ** 3 if x < 0.5 else 1 - (-2 * x + 2) ** 3 / 2
+    return 1 - (1 - x) ** 3
 
 
 def scale_at(f):

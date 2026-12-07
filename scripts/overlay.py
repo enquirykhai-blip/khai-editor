@@ -1,6 +1,6 @@
 """Caption + card overlay: captions plus the cards from scenes.json, as one ProRes 4444 layer (captions.mov).
 Two caption styles (chunks.json "style"):
-  "subtitle" (default): small white Avenir Next line that cuts in whole; `key` words bold, `ital` words italic.
+  "subtitle" (default): small white Avenir Next (macOS) / Segoe UI (Windows) line that cuts in whole; `key` words bold, `ital` words italic.
   "karaoke": bigger Inter Bold, unspoken words dim, spoken words white, `key` words orange.
 
 Usage: overlay.py <work> qa                 -> qa_captions.jpg (caption band, 12 lines)
@@ -8,14 +8,14 @@ Usage: overlay.py <work> qa                 -> qa_captions.jpg (caption band, 12
        overlay.py <work> full <frames>      -> captions.mov
 Needs words_cut.json, chunks.json, cut.mov; scenes.json optional.
 chunks.json: {"chunks": [[idx, ...], ...], "fix": {"idx": "display"}, "skip": [idx], "key": [idx], "ital": [idx],
-              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300),
+              "hide": [[t0, t1]], "style": "subtitle"|"karaoke", "y": caption centre (default 1200 / 1300), "size": px (54 / 66),
               "ys": {"line index": centre} per-line override written by facesafe.py}
 """
 import json, os, shutil, subprocess, sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import cards
+import cards, plat
 
 work, mode = sys.argv[1], sys.argv[2]
 W, H = 1080, 1920
@@ -24,7 +24,7 @@ _n, _d = (FPS_STR.split("/") + ["1"])[:2]; FPS = float(_n) / float(_d)
 FF = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 INTER = cards.INTER
 MAXW, DIM, ORANGE = 900, 0.45, cards.ORANGE
-AV = "/System/Library/Fonts/Avenir Next.ttc"
+SUB = plat.subtitle_faces()  # Avenir Next on macOS, Segoe UI on Windows, None -> Inter
 
 words = json.load(open(os.path.join(work, "words_cut.json"), encoding="utf-8"))
 cfg = json.load(open(os.path.join(work, "chunks.json"), encoding="utf-8"))
@@ -32,7 +32,7 @@ fix = {int(k): v for k, v in cfg.get("fix", {}).items()}
 skip, key = set(cfg.get("skip", [])), set(cfg.get("key", []))
 ital = set(cfg.get("ital", []))
 KARAOKE = cfg.get("style", "subtitle") == "karaoke"
-SIZE = 66 if KARAOKE else 54
+SIZE = int(cfg.get("size", 66 if KARAOKE else 54))
 CY = cfg.get("y", 1300 if KARAOKE else 1200)
 YS = {int(k): v for k, v in cfg.get("ys", {}).items()}  # lines moved under the chin (facesafe.py)
 hide = [tuple(r) for r in cfg.get("hide", [])]
@@ -42,10 +42,11 @@ if eng: hide += eng.hide
 
 
 def font(size, bold=False, it=False):
-    if KARAOKE:
-        f = ImageFont.truetype(INTER, size); f.set_variation_by_name("Bold"); return f
-    # subtitle: Avenir Next Medium for normal words, Bold for keywords, italic faces for emphasis
-    return ImageFont.truetype(AV, size, index={(0, 0): 5, (0, 1): 6, (1, 0): 0, (1, 1): 1}[(int(bold), int(it))])
+    if KARAOKE or not SUB:
+        f = ImageFont.truetype(INTER, size); f.set_variation_by_name("Bold" if KARAOKE or bold else "Medium"); return f
+    # subtitle: Medium/Regular for normal words, Bold for keywords, italic faces for emphasis
+    path, index = SUB[(int(bold), int(it))]
+    return ImageFont.truetype(path, size, index=index)
 
 
 def build(ids, cy=CY):

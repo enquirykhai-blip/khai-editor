@@ -3,14 +3,24 @@
 Scenes come from <work>/scenes.json (see SKILL.md and examples/scenes.json). All times are cut-timeline seconds.
 Import: load(path) -> Engine with .frame(t, out) and .hide (caption hide ranges).
 """
-import json, os, shutil, subprocess
+import json, os, shutil, subprocess, sys, urllib.request
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1080, 1920
 INTER = os.path.expanduser("~/.claude/skills/claude-shorts/assets/fonts/Inter.ttf")
 SERIF = os.path.expanduser("~/.config/claude-shorts/fonts/InstrumentSerif-Italic.ttf")
 SERIF_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/instrumentserif/InstrumentSerif-Italic.ttf"
-EMOJI = "/System/Library/Fonts/Apple Color Emoji.ttc"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plat
+EMOJI = plat.emoji_font()  # Apple Color Emoji (macOS), Segoe UI Emoji (Windows)
+_assets = None
+
+
+def assets_dir():
+    """The project's assets/ folder (logos, photos, b-roll), found once: on Windows the Desktop may be in OneDrive."""
+    global _assets
+    if _assets is None: _assets = os.path.join(plat.project(), "assets")
+    return _assets
 INK, GREY, ORANGE, GREEN, BLUE = (29, 29, 31), (138, 138, 142), (240, 128, 74), (52, 199, 89), (64, 156, 255)
 COLORS = {"orange": ORANGE, "blue": BLUE, "green": GREEN, "grey": GREY, "ink": INK}
 CARD = (250, 249, 247)
@@ -21,7 +31,7 @@ _fc = {}
 def ensure_fonts():
     if not os.path.exists(SERIF):
         os.makedirs(os.path.dirname(SERIF), exist_ok=True)
-        subprocess.run(["curl", "-sfL", "-o", SERIF, SERIF_URL], check=True)
+        urllib.request.urlretrieve(SERIF_URL, SERIF + ".part"); os.replace(SERIF + ".part", SERIF)
 
 
 def inter(size, weight="Bold"):
@@ -60,9 +70,18 @@ def text(s, font, color=INK, track=0):
     return im
 
 
+def emoji_font():
+    # bitmap emoji fonts take only their own size (Apple 160, Noto 109); Segoe UI Emoji (outline) takes any
+    if "emoji" not in _fc:
+        for s in (160, 109):
+            try: _fc["emoji"] = ImageFont.truetype(EMOJI, s); break
+            except OSError: continue
+    return _fc["emoji"]
+
+
 def emoji(ch, size):
-    f = ImageFont.truetype(EMOJI, 160)
-    im = Image.new("RGBA", (220, 220), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+    f = emoji_font()
+    im = Image.new("RGBA", (300, 300), (0, 0, 0, 0)); ImageDraw.Draw(im).text((30, 30), ch, font=f, embedded_color=True)
     return im.crop(im.getbbox()).resize((size, size), Image.LANCZOS)
 
 
@@ -275,6 +294,24 @@ class Engine:
             ok = r.get("ok", True); ry = y + 70 + k * 54
             self.put(row(emoji(r["icon"], 32), text(r["name"], inter(28, "SemiBold"), INK if ok else GREY), gap=12), r["t"], s["t1"], ry, x=320, kind="pop")
             self.put(tick(30) if ok else text("—", inter(28, "SemiBold"), GREY), r["t"] + 0.08, s["t1"], ry + 2, cx=750, kind="pop")
+
+    # a picture from the project's assets/ folder (logo, map, room or product shot): rounded, thin white rim, soft
+    # shadow, springs in like a card; optional small pill under it. A logo: "rim": false and a small "w"
+    def s_photo(self, s):
+        f = s["file"] if os.path.isabs(s["file"]) else os.path.join(assets_dir(), s["file"])
+        im = Image.open(f).convert("RGBA")
+        w = s.get("w", 600); h = round(im.height * w / im.width)
+        if h > s.get("max_h", 640): h = s.get("max_h", 640); w = round(im.width * h / im.height)
+        im = im.resize((w, h), Image.LANCZOS); r = s.get("r", 28); rim = 0 if s.get("rim") is False else 6
+        m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, h - 1), r, fill=255)
+        im.putalpha(ImageChops.multiply(im.getchannel("A"), m))
+        c = Image.new("RGBA", (w + 2 * rim, h + 2 * rim), (0, 0, 0, 0))
+        if rim: ImageDraw.Draw(c).rounded_rectangle((0, 0, c.width - 1, c.height - 1), r + rim, fill=(255, 255, 255, 255))
+        c.alpha_composite(im, (rim, rim)); y = s.get("y", 240)
+        self.put(shadowed(c, 24, 0.22, 10), s["t0"], s["t1"], y)
+        if s.get("caption"):
+            self.put(pill(s["caption"], s.get("icon"), size=26, h=58), s.get("caption_t", s["t0"] + 0.3), s["t1"],
+                     y + c.height + 18, kind="pop")
 
     # closing: one white card with serif question + place name + sub, dark button under it
     def s_cta(self, s):

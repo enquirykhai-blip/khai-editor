@@ -9,7 +9,8 @@ description: >-
   cards (thumbnails, titles and a caption only on request). Removes captions already burned into the clip. Also fits talk-to-camera
   product promos (TikTok Shop books etc.), with the cards rewritten for the product. Builds on the claude-shorts
   skill's tools. Use when someone sends a room, property or product clip and says "edit bilik", "edit video bilik", "room tour", "buat macam video bilik
-  hari tu", "edit hotel video", or types /khai-editor.
+  hari tu", "edit hotel video", or types /khai-editor. Runs on macOS and Windows. Also use when someone asks to
+  install, set up or update khai-editor: then follow INSTALL.md (it asks MacBook or Windows first).
 ---
 
 # khai-editor
@@ -20,30 +21,115 @@ check your work on stills, not by handing the user intermediate videos. Talk to 
 (usually casual Malay), a few lines per message.
 
 The user wants to drop footage and get a finished video: work end to end without stopping for style questions.
-Make the calls yourself (card style, flipping a mirrored clip, wording) and list them in the final message. Ask
-only when truly blocked, with **one standing exception: the text hook**. Before starting the edit, ask the user
-whether this video gets a hook (AskUserQuestion, after the transcript so you can offer 2-3 hook lines written
-from what the clip says, plus "Tak perlu hook"). In the same AskUserQuestion call, ask a second question:
-**cut or not** ("Nak saya cut sendiri atau biar je?": "Cut sendiri" = word-level cuts (fillers, false starts,
-retakes, dead pauses) + strongest line first + zoom as in step 2,
-"Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). Wait for both answers, then
-work end to end.
+Make the calls yourself (flipping a mirrored clip, wording, where cards go) and list them in the final message.
+Ask only when truly blocked, with **one standing exception: the questions before the edit**. This skill is set
+up for people new to editing with Claude, so they see their choices instead of having to know the style names.
+After the transcript, ask **one AskUserQuestion call with these four questions**, wait for all four answers,
+then work end to end:
+1. **Hook** ("Nak letak hook dekat 3 saat pertama?"): 2-3 hook lines written from what the clip says, plus
+   "Tak perlu hook".
+2. **Cut** ("Nak saya cut sendiri atau biar je?"): "Cut sendiri" = word-level cuts (fillers, false starts,
+   retakes, dead pauses) + strongest line first + zoom as in step 2; "Biar je" = whole clip, no cuts, no zoom,
+   as for already-edited voiceover clips.
+3. **Caption style** ("Nak gaya caption macam mana?"):
+   - "Subtitle (Recommended)": small clean white line, keywords bold (`"style": "subtitle"`, step 3).
+   - "Karaoke": bigger bold words, each lights up as it is said, keywords orange (`"style": "karaoke"`).
+   - "Ikut reference: <name>": only when a saved style exists in `$P/reference/styles/` (newest one; name it):
+     its `captions` settings.
+4. **Card style** ("Nak gaya card macam mana?"):
+   - "Putih (Recommended)": small white Apple-like cards (default).
+   - "Kaca (glass)": frosted see-through cards, the footage shows through (`"cards": "glass"`, step 4).
+   - "Ikut reference: <name>": same condition as above: follow its typography, hierarchy and motion.
+   Each option's description says in plain words what it looks like.
+For several clips in a row, ask all four again for each clip, but put the previous clip's answers first and mark
+them "(sama macam tadi)". Never ask again later in the edit; a style the user names on their own ("guna
+karaoke") skips that question.
 
-**Project folders** (`$P` = `~/Desktop/AI Video Editor`; the user set these up):
+**Setup check** (first edit on a machine, or when a tool is missing): run
+`python3 "$BT/scripts/doctor.py"` (Windows: `py`). If anything is `MISSING`, follow `$BT/INSTALL.md`
+step by step (it starts by asking whether this is a MacBook or Windows), then come back to the edit.
+
+**Project folders** (`$P` = `~/Desktop/AI Video Editor`; on Windows the real Desktop, often inside OneDrive:
+`powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`; the user set these up):
 - `$P/raw/`: the user drops raw footage here. **Edit only clips from this folder.** When the user says "edit"
   without naming a clip, take every clip in `raw/` that has no `<clip name> - final*.mp4` in `exports/` yet,
-  one after another (one hook + cut question per clip). Never edit, move or delete anything in `raw/`.
-- `$P/reference/`: reference videos. Use one only when the user asks to follow a reference ("ikut reference");
-  take the file they name, else the newest one there. Match its caption style, cards, pacing and cuts from crops
-  at 2x, and say what you copied from it. Never edit anything in `reference/`.
+  one after another (one set of questions per clip, see above). Never edit, move or delete anything in `raw/`.
+- `$P/reference/`: reference videos whose style the user likes. Each one is reverse-engineered once into a saved
+  style profile in `$P/reference/styles/` (see **Reference videos** below), which is used when the user asks to
+  follow it ("ikut reference", "ikut gaya <name>"). Never edit, move or delete the videos in `reference/`;
+  `reference/styles/` is yours to write.
+- `$P/assets/`: the user's own material for videos: logos, photos (room, product, map, menu) and b-roll clips.
+  Look at every file first (open pictures as images, take a still from each clip) so you know what it shows. Use
+  one **only where it shows what the speaker is saying right then** and the footage doesn't already show it: the
+  logo when the hotel or brand is named, the pool photo when the pool is mentioned, a lobby clip over "lobby dia
+  luas". Two ways: a `photo` scene (a picture on a small card, step 4; a logo with `"rim": false` and a small `w`)
+  or full-screen b-roll over the speaker (`broll.py`, step 2). Never add one just to decorate, never edit, move or
+  delete anything in `assets/`, and say in the final message which files you used and where.
 - `$P/exports/`: every finished video goes here (`<clip name> - final.mp4`, revisions `- final v2 (...)`), plus
   thumbnails/titles when asked. Nothing else: work files stay in `$W`.
 
 Requires the `claude-shorts` skill (venv, whisper, ffmpeg, its scripts). Variables:
 - `$SK` = `~/.claude/skills/claude-shorts`, `$BT` = this skill's folder, `$PY` = `~/.cache/claude-shorts/venv/bin/python`
+- `$CV` = `~/.cache/bilik-tour/cvenv/bin/python` (OpenCV: reference analysis, burned-in caption removal)
 - `$W` = a work folder in the session scratchpad; `$OUT` = `$P/exports/`
 - `export PATH="$HOME/.cache/claude-shorts/bin:/opt/homebrew/bin:$PATH"`; run `$BT/scripts/*` with `"$PY" -I`.
 - Never overwrite a file in `$OUT`; new files get new names. Only exception: old versions of the same clip (step 7).
+
+**On Windows** (Claude Code runs Git Bash there; `uname -s` starts with `MINGW`), the same commands work with:
+- `$PY` = `~/.cache/claude-shorts/venv/Scripts/python.exe`, `$CV` = `~/.cache/bilik-tour/cvenv/Scripts/python.exe`
+- `export PATH="$HOME/.cache/claude-shorts/bin:$PATH"` (ffmpeg comes from winget, already on PATH)
+- Subtitle font Segoe UI instead of Avenir Next, Segoe UI Emoji on the cards, face check with OpenCV (YuNet)
+  instead of macOS Vision: the scripts pick these by themselves (`scripts/plat.py`).
+- Pass Windows paths to the scripts with forward slashes (`C:/Users/...`), quoted.
+
+## Reference videos: reverse-engineer and save the style
+
+**When**: at the start of an edit (and whenever the user says "analyse reference" or drops a video in
+`reference/`), check `$P/reference/` for videos with no `$P/reference/styles/<video name>.md` yet, and analyse
+each of them before editing. Tell the user in one line that you are studying the reference first.
+
+1. Measure (cvenv python, ~1 min per minute of video):
+```bash
+"$CV" -I "$BT/scripts/analyze_ref.py" "$P/reference/<video>" "$W/ref_<name>"
+```
+   It writes `analysis.json` (every cut and shot length, zoom and its easing per shot, punch-ins, speaker vs
+   b-roll per shot, loudness, onsets, tempo, cuts on a beat, pauses), `shots.jpg` (one frame per shot),
+   `hook.jpg` (every 0.5 s of the first 6 s) and full-size `stills/`.
+2. Look: read `shots.jpg` and `hook.jpg`, then crop the text in `stills/` at 2x. For text animation, grab
+   consecutive frames around a caption change (`ffmpeg -ss <t> -i <video> -frames:v 8 ...`) and count frames.
+3. Write the profile, all six parts, numbers wherever there are numbers:
+   - **Shot duration**: median / shortest / longest shot, cuts per 10 s, first cut, how long the hook holds,
+     whether the pace speeds up or slows down (shots per third).
+   - **Typography**: font type (geometric / humanist sans, serif, rounded, handwritten) and the closest font we
+     have, weight, case, size in px on a 1080-wide frame, colour, outline / shadow / box, letter spacing, words
+     per caption line, caption position (y), word-by-word vs whole line vs karaoke.
+   - **Hierarchy**: what is biggest and what is smallest, how a keyword stands out (colour, weight, size jump,
+     highlight box), how many text levels on screen at once, labels above headlines.
+   - **Motion and easing**: zoom in / out per shot and how much, easing (from `move`), punch-ins and how often,
+     how text enters and leaves (pop, scale, slide, fade, typewriter) and in how many frames, transitions.
+   - **B-roll placement**: share of time, where it sits (opening, on each mentioned item, on lists, at the end),
+     how long each piece is, the speaker / b-roll pattern, whether captions stay on over b-roll.
+   - **Audio rhythm**: loudness, music or not (tempo, beat strength), sound effects per 10 s and on what,
+     cuts landing on beats, pauses kept or cut tight.
+4. Save two files (create `reference/styles/` if needed):
+   - `$P/reference/styles/<video name>.md`: the six parts above, written in the user's language with the numbers.
+   - `$P/reference/styles/<video name>.json`: the settings this skill can use directly:
+```json
+{"zoom": {"punch": 1.10, "push": 0.03, "step": 3.0, "ramp": 0.5, "ease": "out"},
+ "captions": {"style": "subtitle", "size": 54, "y": 1200, "words_per_line": 3},
+ "cut": {"max_pause": 0.3, "hook_seconds": 3},
+ "sfx": {"per_10s": 4}, "music": false, "broll_share": 0.3}
+```
+   Tell the user in a few lines what you learned (pace, font, zoom, b-roll, audio).
+
+**Using a saved style** ("Ikut reference" picked before the edit, or the user says "ikut reference" / "ikut gaya
+<name>"; no name = the newest video in `reference/`). Picked for captions only or cards only, use just that part:
+read its `.md` and `.json` (analyse first if there is none). Copy `zoom` into `$W/style.json` before `zoom.py`;
+put `captions.style`, `size` and `y` into `chunks.json` and split lines to `words_per_line`; cut pauses to
+`max_pause`; aim for about `sfx.per_10s` sound effects; follow the typography, hierarchy and text motion when
+writing `scenes.json`. This skill edits one clip, so b-roll placement guides where cards and close-up moments go
+(and where to cut in any extra clips the user drops in `raw/` for it). Tell the user what you copied and what you
+could not.
 
 ## 1. Transcript
 
@@ -52,6 +138,19 @@ Probe the clip (must be vertical; note its `r_frame_rate` = `<fps>`, passed ever
 ```bash
 "$PY" "$SK/scripts/transcribe.py" <clip> "$W" --lang auto
 ```
+**Background noise (default, every video, before the transcript)**: the user found background noise too loud on
+a test edit (aircond, fan, traffic, crowd, wind). Clean the voice first, then use the cleaned copy as `<clip>` in
+every step below (the transcript gets better too):
+```bash
+"$CV" -I "$BT/scripts/denoise.py" <clip> "$W/src_dn.mov"     # --level auto|light|normal|strong|off
+```
+It measures the noise, picks the level itself (RNNoise speech denoiser + an 80 Hz high-pass, plus an FFT
+denoise on noisy clips), and prints the noise floor and speech level before and after. The floor should drop
+(10-25 dB); the speech must not drop more than ~2 dB, else rerun one level lighter. If the voice sounds thin or
+robotic to the user afterwards, go one level lighter (`--level light`). Skip it (`--level off`) for clips with a
+music bed under the voice (already-edited voiceover exports: it would remove the music) and when the user asks
+("jangan buang noise"). Say the level used and how much the noise dropped in the final message.
+
 **Not a room?** A talk-to-camera product promo still gets the card style: hook headline, `strike` for the
 pain -> promise, `tiles` for what's inside, `checklist` for the results. No CTA card (see step 4).
 **Mirrored front-camera clip** (text on the product reads backwards): flip it. If the clip already has burned-in
@@ -69,10 +168,9 @@ the chest). Check the contact sheet for them. They are worth two things:
    (keep `transcript_orig.json`) before cutting, so every later step uses the right words.
 2. **They must go**, or two caption tracks fight. They sit in one fixed box, so remove the letters only:
    `delogo` leaves a blurred rectangle on the shirt; `dewm.py` masks the thin white strokes (top-hat) and
-   inpaints them, which leaves a much softer trace. One-time setup, then preview before the full pass:
+   inpaints them, which leaves a much softer trace. Preview before the full pass:
 ```bash
-python3 -m venv ~/.cache/bilik-tour/cvenv && ~/.cache/bilik-tour/cvenv/bin/pip install -q numpy opencv-python-headless
-CV=~/.cache/bilik-tour/cvenv/bin/python
+CV=~/.cache/bilik-tour/cvenv/bin/python     # made by INSTALL.md; Windows: ~/.cache/bilik-tour/cvenv/Scripts/python.exe
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/dewm_prev.png" 6.8,11.0,35.4 --box 370,710,1110,1190   # before | after
 "$CV" -I "$BT/scripts/dewm.py" <clip> "$W/src.mov" --box 370,710,1110,1190 --fps <fps>           # use as <clip>
 ```
@@ -130,6 +228,16 @@ ranges, keep the filler in the audio and `skip` it in the captions. Then:
 `zoom.py`: 1.10x punch-in on every other piece, +3% ease-out push every 3 s. A frame count one short of the
 expected count (`1495 (expected 1496)`) is rounding and fine; anything larger, look at the segments.
 
+**B-roll from `assets/`** (only when a clip or photo there matches what is said, see the folder rules above):
+write `$W/broll.json` with cut-timeline times from `words_cut.json`, then, after zoom and before the grade so the
+grade covers it too:
+```bash
+"$PY" -I "$BT/scripts/broll.py" "$W" <fps> && mv "$W/cut.mov" "$W/cut_nobroll.mov" && mv "$W/cut_broll.mov" "$W/cut.mov"
+```
+`[{"file": "lobby.mp4", "t0": 4.2, "t1": 6.0, "from": 1.5}, {"file": "kolam.jpg", "t0": 9.0, "t1": 10.4}]`: each
+piece fills the frame (centre-cropped) while the voice runs on; pictures get a slow 4% push. Keep each piece
+1-2.5 s, start and end it on word starts, and leave the hook's first 3 s on the speaker. Captions stay on.
+
 **Colour grade (default, every video)**: right after zoom (and on the "Biar je" path after `render_cut.py`), before
 captions and cards, so the white cards stay white:
 ```bash
@@ -154,10 +262,10 @@ Write `$W/chunks.json` by hand from `words_cut.json` (a list of `[start, end, wo
 - `ital`: a few emphasis words said with weight ("*terlalu*", "*lebih*", "***kaw-kaw***" = key + ital).
 - `style`: `"subtitle"` (default) or `"karaoke"`; `y`: caption centre (default 1200 subtitle, 1300 karaoke).
 
-**Subtitle style is the default** (the user picked it from a reference video): Avenir Next, ~54 px, white,
+**Subtitle style is the default** (the user picked it from a reference video): Avenir Next (Segoe UI on Windows), ~54 px, white,
 regular words Medium, keywords Bold, emphasis italic, the whole line cuts in at once, no colour, no karaoke, firm
-tight shadow so the thin face reads on white walls and marble. Use `"style": "karaoke"` (big Inter Bold, dim ->
-white, keywords orange) only if the user asks for it. If the user sends a reference clip for captions, match
+tight shadow so the thin face reads on white walls and marble. Use the caption style the user picked before the edit: `"style": "karaoke"` (big Inter Bold, dim ->
+white, keywords orange) only when they picked "Karaoke" (or asked for it). If the user sends a reference clip for captions, match
 its font weight, size, position and animation from crops at 2x, and save it as an option here.
 **Face safe zone (default, every video)**: a caption must never sit on the speaker's face (the user: "subtitle
 buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). After writing `chunks.json`:
@@ -165,7 +273,7 @@ buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). Aft
 "$PY" -I "$BT/scripts/facesafe.py" "$W"     # half-size frames in one pass; writes per-line "ys" into chunks.json
 ```
 It finds the face in each line's start, middle and end frame with macOS Vision (`faces.swift`, compiled once to
-`~/.cache/khai-editor/faces`) and moves only the lines that would cross the face to just under the chin; lines
+`~/.cache/khai-editor/faces`; on Windows OpenCV YuNet, `faces_cv.py` in the cvenv) and moves only the lines that would cross the face to just under the chin; lines
 with no face or already clear keep the default y. A chin too low (caption past y 1560, TikTok's own text) puts the
 line above the head. Re-run it whenever the cut or the chunks change.
 ```bash
@@ -191,6 +299,7 @@ question + name card + button. Use `cta` only when the user asks for it in that 
 | `tiles` | facilities popping one by one, then all ticked | `title,t0,t1,tick_t?,items:[{icon,name,t}]` (2-5 items) |
 | `bars` | two-option comparisons (air sejuk/panas) | `title,t0,t1,rows:[{icon,name,fill_t,color,note?,note_t?}]` |
 | `checklist` | recap card ("Bilik standard king") | `title,t0,t1,rows:[{icon,name,t,ok?}]`; `ok:false` = grey dash, keep honest minuses |
+| `photo` | a picture from `assets/` while it is talked about: rounded, thin white rim, soft shadow, springs in; optional pill under it. Logo: `"rim": false`, `w` ~220 | `file` (name in `assets/`, or a full path), `t0,t1,w?` (default 600, max height 640)`,y?` (default 240)`,caption?,icon?,caption_t?,rim?` |
 | `cta` | **off by default, only if the user asks**: closing question, hotel card, dark button | `t0,t1,question?,icon,name,sub?,name_t,button?,button_t` |
 
 `icon` is an emoji (`"tick"` for a green tick in a pill). Style rules from the reference video: bold sans
@@ -199,7 +308,7 @@ word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*")
 sesuai sahaja"). Text-only moments (`hook`, `headline`, `strike`) are card-free: white words with a dark
 outline + soft shadow (`glow()`), readable on any footage. Grouped things (`tiles`, `checklist`, `bars`, `cta`)
 sit on a **small** white card sized to its content (~360-600 px wide); `pill` stays a small chip.
-**Glass cards** (on request, "white glass card"): put `"cards": "glass"` at the top of `scenes.json`. Every white
+**Glass cards** (when the user picks "Kaca (glass)" before the edit, or asks for "white glass card"): put `"cards": "glass"` at the top of `scenes.json`. Every white
 card, tile and light pill turns frosted: milky see-through white with a bright rim, and `overlay.py` blurs the
 footage under it (it reads `cut.mov` frame by frame, so `full` runs a little slower). Labels and bar notes turn
 darker so they read on the glass; dark pills (CTA button) stay solid. Everything
@@ -274,9 +383,15 @@ The user often asks for a change after seeing the video (other caption style, sm
 overwrite: each revision is `<clip name> - final v2 (<what changed>).mp4`, v3, ... Only re-run what changed:
 captions/cards -> overlay `full` + compose + clicks (~3 min); sounds only -> just `clicks.py` on the existing
 `final_nosfx.mp4` (seconds). Keep the previous `chunks.json`/`scenes.json` as `*_v<n>.json` before editing.
-**Old versions go once the new one is done** (the user: "lepas awak siap baru, buang video lama"): only after
-the new revision passes its checks (frame count, 1080x1920, stills), move every older export of **that same clip**
-(`<clip name> - final.mp4`, `- final v2 (...)`, ...) from `exports/` to the macOS Trash
-(`osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`), never `rm`, so the user can still
-restore it. Never touch other clips' exports. Say which file went to the Trash. When a
+**Old versions: ask first, then move them to the Trash.** This skill is set up for people who are new to editing
+with Claude, so never remove anything without asking. Only after the new revision is finished **and** passes its
+checks (frame count, 1080x1920, stills), and after you have sent it, ask with AskUserQuestion, listing the old
+exports of **that same clip** by name (`<clip name> - final.mp4`, `- final v2 (...)`, ...):
+> "Video baru dah siap. Nak saya buang versi lama yang tak jadi ni ke Trash (Recycle Bin di Windows)? Masih boleh
+> restore dari situ kalau perlu." options: **Ya, buang versi lama** / **Tak, simpan semua**
+
+Only on "Ya", move them from `exports/` to the Trash (never `rm`, so the user can still restore them). On "Tak",
+leave every file where it is and don't ask again for that revision. macOS:
+`osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`. Windows (Recycle Bin):
+`powershell -NoProfile -Command "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('<C:\path>', 'OnlyErrorDialogs', 'SendToRecycleBin')"`. Never touch other clips' exports. Say which files went to the Trash and how to restore them (Trash/Recycle Bin -> Put Back/Restore). When a
 revision turns out to be a lasting preference, update this skill (defaults in the scripts, rules here).
