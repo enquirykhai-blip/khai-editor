@@ -109,13 +109,38 @@ burned-in captions.
   ```
   Tell the user the full path you used.
 
-## Step 7: Check and hand over
+## Step 7: Check
 
 ```bash
 python3 ~/.claude/skills/khai-editor/scripts/doctor.py      # Windows: py ~/.claude/skills/khai-editor/scripts/doctor.py
 ```
 Fix every `MISSING` line (each says which step) and run it again until it says **All set.** `WARN` lines are
-optional; mention them. Then end on a happy note: the user just finished a long setup, so celebrate it with
+optional; mention them.
+
+## Step 8: Reference video? (first setup only)
+
+Ask with AskUserQuestion:
+
+> "Dah ada video reference? Video orang lain yang gaya edit dia awak suka, untuk saya jadikan rujukan."
+> ▢ **Ada, saya letak sekarang**: "Saya kaji gaya dia dan simpan, nanti boleh pilih 'Ikut reference' masa edit"
+> ▢ **Belum ada, guna gaya default dulu**: "Boleh tambah bila-bila masa dalam folder reference"
+
+- **Ada**: tell them the full path of the `reference` folder (from step 6) and to drop one or more videos there
+  (TikTok/Reels downloads, `.mp4` or `.mov`), then say "dah". When they do, list the folder; if it is still empty,
+  say so kindly and wait. For each video, run the analysis in a scratch folder and save its style exactly as
+  SKILL.md "Reference videos" describes (`analyze_ref.py` with the OpenCV python, look at `shots.jpg` /
+  `hook.jpg` / stills, write `reference/styles/<video name>.md` and `.json`):
+  ```bash
+  CV=~/.cache/bilik-tour/cvenv/bin/python     # Windows: ~/.cache/bilik-tour/cvenv/Scripts/python.exe
+  "$CV" -I ~/.claude/skills/khai-editor/scripts/analyze_ref.py "<reference>/<video>" "<scratch>/ref_<name>"
+  ```
+  Then tell them in 4-6 short lines what you learned (pace, caption font and size, zoom, b-roll, audio), and that
+  "Ikut reference: <name>" will now show up in the caption and card questions before each edit.
+- **Belum ada**: fine, nothing to do; the defaults are used and they can add one any time.
+
+## Step 9: Hand over
+
+End on a happy note: the user just finished a long setup, so celebrate it with
 them, in their language, warm and excited, with a few emoji, something like:
 
 > 🎉🎉 **Tahniah, semua dah siap!** Komputer awak sekarang dah jadi studio edit video sendiri 🎬✨
@@ -124,6 +149,7 @@ them, in their language, warm and excited, with a few emoji, something like:
 > - 📥 **raw**: letak video mentah yang nak diedit.
 > - 🎯 **reference**: ada video orang lain yang gaya dia awak suka? Letak sini. Saya akan kaji gaya dia (panjang
 >   shot, font, zoom, b-roll, ritma audio) dan simpan, supaya bila awak cakap "ikut reference" saya boleh tiru.
+>   *(Kalau tadi dah letak: gaya tu dah saya simpan, pilih "Ikut reference" masa edit nanti 😉)*
 > - 🖼️ **assets**: logo, gambar dan klip b-roll awak. Saya masukkan bila kena dengan apa yang awak cakap.
 > - 📤 **exports**: video yang dah siap akan keluar di sini.
 >
