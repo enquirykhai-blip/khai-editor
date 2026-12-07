@@ -287,9 +287,15 @@ The user often asks for a change after seeing the video (other caption style, sm
 overwrite: each revision is `<clip name> - final v2 (<what changed>).mp4`, v3, ... Only re-run what changed:
 captions/cards -> overlay `full` + compose + clicks (~3 min); sounds only -> just `clicks.py` on the existing
 `final_nosfx.mp4` (seconds). Keep the previous `chunks.json`/`scenes.json` as `*_v<n>.json` before editing.
-**Old versions go once the new one is done** (the user: "lepas awak siap baru, buang video lama"): only after
-the new revision passes its checks (frame count, 1080x1920, stills), move every older export of **that same clip**
-(`<clip name> - final.mp4`, `- final v2 (...)`, ...) from `exports/` to the Trash, never `rm`, so the user can
-still restore it. macOS: `osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`. Windows
-(Recycle Bin): `powershell -NoProfile -Command "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('<C:\path>', 'OnlyErrorDialogs', 'SendToRecycleBin')"`. Never touch other clips' exports. Say which file went to the Trash. When a
+**Old versions: ask first, then move them to the Trash.** This skill is set up for people who are new to editing
+with Claude, so never remove anything without asking. Only after the new revision is finished **and** passes its
+checks (frame count, 1080x1920, stills), and after you have sent it, ask with AskUserQuestion, listing the old
+exports of **that same clip** by name (`<clip name> - final.mp4`, `- final v2 (...)`, ...):
+> "Video baru dah siap. Nak saya buang versi lama yang tak jadi ni ke Trash (Recycle Bin di Windows)? Masih boleh
+> restore dari situ kalau perlu." options: **Ya, buang versi lama** / **Tak, simpan semua**
+
+Only on "Ya", move them from `exports/` to the Trash (never `rm`, so the user can still restore them). On "Tak",
+leave every file where it is and don't ask again for that revision. macOS:
+`osascript -e 'tell application "Finder" to delete POSIX file "<path>"'`. Windows (Recycle Bin):
+`powershell -NoProfile -Command "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('<C:\path>', 'OnlyErrorDialogs', 'SendToRecycleBin')"`. Never touch other clips' exports. Say which files went to the Trash and how to restore them (Trash/Recycle Bin -> Put Back/Restore). When a
 revision turns out to be a lasting preference, update this skill (defaults in the scripts, rules here).

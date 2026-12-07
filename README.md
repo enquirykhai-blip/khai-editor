@@ -37,6 +37,6 @@ The finished video lands in `exports/`.
 | Subtitle font | Avenir Next | Segoe UI |
 | Emoji on cards | Apple Color Emoji | Segoe UI Emoji |
 | Face check (subtitles under the chin) | macOS Vision (`faces.swift`) | OpenCV YuNet (`faces_cv.py`) |
-| Old versions of a video | Trash | Recycle Bin |
+| Old versions of a video (after asking) | Trash | Recycle Bin |
 
 The scripts pick these by themselves (`scripts/plat.py`).
