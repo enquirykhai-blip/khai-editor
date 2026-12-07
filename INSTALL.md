@@ -115,18 +115,24 @@ burned-in captions.
 python3 ~/.claude/skills/khai-editor/scripts/doctor.py      # Windows: py ~/.claude/skills/khai-editor/scripts/doctor.py
 ```
 Fix every `MISSING` line (each says which step) and run it again until it says **All set.** `WARN` lines are
-optional; mention them. Then tell the user, in their language, something like:
+optional; mention them. Then end on a happy note: the user just finished a long setup, so celebrate it with
+them, in their language, warm and excited, with a few emoji, something like:
 
-> Siap! Dalam **Desktop > AI Video Editor** ada 4 folder:
-> - **raw**: letak video mentah yang nak diedit.
-> - **reference**: letak video orang lain yang gaya dia awak suka. Saya akan kaji dia (panjang setiap shot,
->   font dan saiz tulisan, mana yang paling menonjol, zoom dan pergerakan, bila masuk b-roll, ritma audio)
->   dan simpan gaya tu dalam `reference/styles` untuk guna bila awak cakap "ikut reference".
-> - **assets**: letak logo, gambar (bilik, produk, peta) dan klip b-roll. Saya guna bila ia kena dengan apa
->   yang awak cakap dalam video, contohnya logo masa sebut nama hotel, gambar kolam masa cerita pasal kolam.
-> - **exports**: video yang dah siap keluar di sini.
-> Lepas letak video dalam raw, taip `/khai-editor` atau "edit video" dalam Claude Code.
-> (Kalau Claude Code tengah buka, tutup dan buka balik dulu supaya skill baru ni dikesan.)
+> 🎉🎉 **Tahniah, semua dah siap!** Komputer awak sekarang dah jadi studio edit video sendiri 🎬✨
+>
+> Mulai sekarang awak **dah boleh terus edit video**. Saya dah sediakan 4 folder dalam **Desktop > AI Video Editor**:
+> - 📥 **raw**: letak video mentah yang nak diedit.
+> - 🎯 **reference**: ada video orang lain yang gaya dia awak suka? Letak sini. Saya akan kaji gaya dia (panjang
+>   shot, font, zoom, b-roll, ritma audio) dan simpan, supaya bila awak cakap "ikut reference" saya boleh tiru.
+> - 🖼️ **assets**: logo, gambar dan klip b-roll awak. Saya masukkan bila kena dengan apa yang awak cakap.
+> - 📤 **exports**: video yang dah siap akan keluar di sini.
+>
+> **Jom cuba sekarang!** 🚀
+> 1. Tutup dan buka balik Claude Code sekali (supaya dia kenal skill baru ni).
+> 2. Letak satu video dalam folder **raw**.
+> 3. Taip **"edit video"** atau `/khai-editor`, dan saya akan buat semuanya untuk awak 💪
+>
+> Tak sabar nak tengok video pertama awak! 😄
 
 ## Updating later
 
