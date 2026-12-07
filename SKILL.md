@@ -21,14 +21,29 @@ check your work on stills, not by handing the user intermediate videos. Talk to 
 (usually casual Malay), a few lines per message.
 
 The user wants to drop footage and get a finished video: work end to end without stopping for style questions.
-Make the calls yourself (card style, flipping a mirrored clip, wording) and list them in the final message. Ask
-only when truly blocked, with **one standing exception: the text hook**. Before starting the edit, ask the user
-whether this video gets a hook (AskUserQuestion, after the transcript so you can offer 2-3 hook lines written
-from what the clip says, plus "Tak perlu hook"). In the same AskUserQuestion call, ask a second question:
-**cut or not** ("Nak saya cut sendiri atau biar je?": "Cut sendiri" = word-level cuts (fillers, false starts,
-retakes, dead pauses) + strongest line first + zoom as in step 2,
-"Biar je" = whole clip, no cuts, no zoom, as for already-edited voiceover clips). Wait for both answers, then
-work end to end.
+Make the calls yourself (flipping a mirrored clip, wording, where cards go) and list them in the final message.
+Ask only when truly blocked, with **one standing exception: the questions before the edit**. This skill is set
+up for people new to editing with Claude, so they see their choices instead of having to know the style names.
+After the transcript, ask **one AskUserQuestion call with these four questions**, wait for all four answers,
+then work end to end:
+1. **Hook** ("Nak letak hook dekat 3 saat pertama?"): 2-3 hook lines written from what the clip says, plus
+   "Tak perlu hook".
+2. **Cut** ("Nak saya cut sendiri atau biar je?"): "Cut sendiri" = word-level cuts (fillers, false starts,
+   retakes, dead pauses) + strongest line first + zoom as in step 2; "Biar je" = whole clip, no cuts, no zoom,
+   as for already-edited voiceover clips.
+3. **Caption style** ("Nak gaya caption macam mana?"):
+   - "Subtitle (Recommended)": small clean white line, keywords bold (`"style": "subtitle"`, step 3).
+   - "Karaoke": bigger bold words, each lights up as it is said, keywords orange (`"style": "karaoke"`).
+   - "Ikut reference: <name>": only when a saved style exists in `$P/reference/styles/` (newest one; name it):
+     its `captions` settings.
+4. **Card style** ("Nak gaya card macam mana?"):
+   - "Putih (Recommended)": small white Apple-like cards (default).
+   - "Kaca (glass)": frosted see-through cards, the footage shows through (`"cards": "glass"`, step 4).
+   - "Ikut reference: <name>": same condition as above: follow its typography, hierarchy and motion.
+   Each option's description says in plain words what it looks like.
+For several clips in a row, ask all four again for each clip, but put the previous clip's answers first and mark
+them "(sama macam tadi)". Never ask again later in the edit; a style the user names on their own ("guna
+karaoke") skips that question.
 
 **Setup check** (first edit on a machine, or when a tool is missing): run
 `python3 "$BT/scripts/doctor.py"` (Windows: `py`). If anything is `MISSING`, follow `$BT/INSTALL.md`
@@ -38,7 +53,7 @@ step by step (it starts by asking whether this is a MacBook or Windows), then co
 `powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')"`; the user set these up):
 - `$P/raw/`: the user drops raw footage here. **Edit only clips from this folder.** When the user says "edit"
   without naming a clip, take every clip in `raw/` that has no `<clip name> - final*.mp4` in `exports/` yet,
-  one after another (one hook + cut question per clip). Never edit, move or delete anything in `raw/`.
+  one after another (one set of questions per clip, see above). Never edit, move or delete anything in `raw/`.
 - `$P/reference/`: reference videos whose style the user likes. Each one is reverse-engineered once into a saved
   style profile in `$P/reference/styles/` (see **Reference videos** below), which is used when the user asks to
   follow it ("ikut reference", "ikut gaya <name>"). Never edit, move or delete the videos in `reference/`;
@@ -107,7 +122,8 @@ each of them before editing. Tell the user in one line that you are studying the
 ```
    Tell the user in a few lines what you learned (pace, font, zoom, b-roll, audio).
 
-**Using a saved style** ("ikut reference" / "ikut gaya <name>"; no name = the newest video in `reference/`):
+**Using a saved style** ("Ikut reference" picked before the edit, or the user says "ikut reference" / "ikut gaya
+<name>"; no name = the newest video in `reference/`). Picked for captions only or cards only, use just that part:
 read its `.md` and `.json` (analyse first if there is none). Copy `zoom` into `$W/style.json` before `zoom.py`;
 put `captions.style`, `size` and `y` into `chunks.json` and split lines to `words_per_line`; cut pauses to
 `max_pause`; aim for about `sfx.per_10s` sound effects; follow the typography, hierarchy and text motion when
@@ -248,8 +264,8 @@ Write `$W/chunks.json` by hand from `words_cut.json` (a list of `[start, end, wo
 
 **Subtitle style is the default** (the user picked it from a reference video): Avenir Next (Segoe UI on Windows), ~54 px, white,
 regular words Medium, keywords Bold, emphasis italic, the whole line cuts in at once, no colour, no karaoke, firm
-tight shadow so the thin face reads on white walls and marble. Use `"style": "karaoke"` (big Inter Bold, dim ->
-white, keywords orange) only if the user asks for it. If the user sends a reference clip for captions, match
+tight shadow so the thin face reads on white walls and marble. Use the caption style the user picked before the edit: `"style": "karaoke"` (big Inter Bold, dim ->
+white, keywords orange) only when they picked "Karaoke" (or asked for it). If the user sends a reference clip for captions, match
 its font weight, size, position and animation from crops at 2x, and save it as an option here.
 **Face safe zone (default, every video)**: a caption must never sit on the speaker's face (the user: "subtitle
 buat bawah dagu, buat sebagai safezone kalau nampak subtitle lindung muka"). After writing `chunks.json`:
@@ -292,7 +308,7 @@ word + serif-italic word on one line ("**Bilik** *standard.*", "**muat** *je.*")
 sesuai sahaja"). Text-only moments (`hook`, `headline`, `strike`) are card-free: white words with a dark
 outline + soft shadow (`glow()`), readable on any footage. Grouped things (`tiles`, `checklist`, `bars`, `cta`)
 sit on a **small** white card sized to its content (~360-600 px wide); `pill` stays a small chip.
-**Glass cards** (on request, "white glass card"): put `"cards": "glass"` at the top of `scenes.json`. Every white
+**Glass cards** (when the user picks "Kaca (glass)" before the edit, or asks for "white glass card"): put `"cards": "glass"` at the top of `scenes.json`. Every white
 card, tile and light pill turns frosted: milky see-through white with a bright rim, and `overlay.py` blurs the
 footage under it (it reads `cut.mov` frame by frame, so `full` runs a little slower). Labels and bar notes turn
 darker so they read on the glass; dark pills (CTA button) stay solid. Everything
